@@ -1070,6 +1070,12 @@ impl Bridge {
                         );
                         match completed {
                             Ok(exp) => {
+                                // Optional reflection cannot invalidate a completed observation.
+                                if let Err(error) =
+                                    crate::reflection::correction::discover(&store, &exp)
+                                {
+                                    remember_persistence_error(&weak, &mut last_error, &error);
+                                }
                                 run.status = "completed".into();
                                 run.outcome = serde_json::to_value(exp.outcome)
                                     .ok()

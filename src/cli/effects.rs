@@ -92,6 +92,12 @@ impl From<FaultArg> for EffectFault {
 
 #[derive(Debug, Subcommand)]
 pub enum EffectCommand {
+    /// Render a private unsigned proposal for independent KedgeFlow admission.
+    Kedgeflow {
+        id: EffectId,
+        #[arg(long)]
+        binding: PathBuf,
+    },
     List {
         #[arg(long)]
         reality: Option<RealityId>,
@@ -245,6 +251,23 @@ pub fn execute(cli: &Cli, store: &Store) -> Result<Value> {
     let manager = EffectManager::new(store)?;
     let user = EffectManager::user_context();
     match command {
+        EffectCommand::Kedgeflow { id, binding } => {
+            use std::os::unix::fs::OpenOptionsExt;
+            let file = File::options()
+                .read(true)
+                .custom_flags(nix::libc::O_NOFOLLOW | nix::libc::O_NONBLOCK)
+                .open(binding)?;
+            let mut bytes = Vec::new();
+            if !file.metadata()?.is_file() || file.take(65537).read_to_end(&mut bytes)? > 65536 {
+                return Err(Error::InvalidInput(
+                    "Expected a regular binding file of at most 64 KiB".into(),
+                ));
+            }
+            let binding = serde_json::from_slice(&bytes)?;
+            store.read_projection(|s| {
+                kedgeflow::proposal(&s.effect(id)?, &s.prepared_effect(id)?, binding)
+            })
+        }
         EffectCommand::List { reality } => Ok(json!({
             "operation":"list",
             "effects":store.effects(reality.as_ref())?

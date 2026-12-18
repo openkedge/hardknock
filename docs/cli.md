@@ -1,5 +1,18 @@
 # CLI reference
 
+## First run
+
+`hardknock demo` runs a checked generated-file example in temporary storage.
+`hardknock benchmark transfer` adds a stateless consumer and a second
+repository as controls. Both ignore `--home` and `--repo`.
+
+From a clean committed project, `hardknock init` initializes the private
+ledger and shows its counts. `connect` aliases `setup`, `lessons` aliases
+`lesson`, and `lessons explain` aliases `lesson show`.
+See the [correction walkthrough](learning-quickstart.md) for
+`lessons review`, `lessons export` and KedgeSpec output. See
+[KedgeFlow](kedgeflow.md) for `effect kedgeflow`.
+
 ## Installation and lifecycle
 
 ```text
@@ -343,7 +356,7 @@ Initialize the fixture as described in [experiments.md](experiments.md#run-the-o
 | `--check SCRIPT` | Required shell check; repeat to run several in order |
 | `--timeout-secs N` | Per agent/check process deadline; default 300, range 1–86400 |
 | `--keep` | Retain task-attempt Realities; experiment trials are still discarded |
-| `--with-experience` | Opt generic/script adapters into context-file advice |
+| `--with-experience` | Opt into context files and discover corrections between comparable checked scripts |
 | `--no-experience` | Disable advice, fixture reflection and retries; audit matches measure repeated mistakes |
 | `--retry-with-experience` | Opt into fresh-state retries with applicable supported Lessons |
 | `--experience-budget N` | Cap additional paired experiment trials plus retries; initial task is outside this budget |

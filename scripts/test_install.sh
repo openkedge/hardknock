@@ -2009,11 +2009,15 @@ assert_contains "$FOUND_TRANSACTION/metadata" 'operation=install'
 assert_equal "$(cat "$FOUND_TRANSACTION/phase")" active
 assert_contains "$FOUND_TRANSACTION/created-directories" \
     'share/hardknock|'
-rmdir "$CASE_PREFIX/share/hardknock" ||
+# Keep the original inode allocated. Removing it first permits immediate
+# reuse on Linux, in which case the journal cannot distinguish the replacement.
+mv "$CASE_PREFIX/share/hardknock" "$CASE_ROOT/original-directory" ||
     fail_test "could not replace interrupted transaction directory"
 mkdir "$CASE_PREFIX/share/hardknock"
 chmod 0700 "$CASE_PREFIX/share/hardknock"
 replacement_directory_identity=$(identity_of "$CASE_PREFIX/share/hardknock")
+[ "$replacement_directory_identity" != "$(identity_of "$CASE_ROOT/original-directory")" ] ||
+    fail_test "replacement must have a distinct identity"
 run_installer \
     --version 3.1.10 \
     --prefix "$CASE_PREFIX" \

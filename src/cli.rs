@@ -15,6 +15,7 @@ pub(crate) mod capability;
 mod causal;
 mod composition;
 pub mod curriculum;
+mod demo;
 mod development;
 mod economics;
 mod effects;
@@ -31,6 +32,7 @@ mod predictive;
 mod resilience;
 pub(crate) mod runtime;
 pub mod setup;
+mod sharing;
 mod team;
 pub(crate) mod tools;
 use resilience::{ChaosCommand, EnvelopeCommand, RecoveryCommand, ReflexCommand, SkillCommand};
@@ -68,7 +70,7 @@ pub const ISOLATION_WARNING: &str = "Dojo backend: git-worktree\nIsolation: repo
 #[command(
     name = "hardknock",
     version,
-    about = "Agent experience infrastructure — local evidence and controlled experiments"
+    about = "Stop AI agents from repeating the same mistakes. Start with hardknock demo."
 )]
 pub struct Cli {
     #[arg(
@@ -107,6 +109,12 @@ pub struct Cli {
 
 #[derive(Debug, Subcommand)]
 pub enum Commands {
+    /// Initialize the private ledger outside the project.
+    #[command(display_order = 1)]
+    Init,
+    /// Verify a generated-file correction and transfer it to a fresh offline session.
+    #[command(display_order = 2)]
+    Demo,
     Review {
         #[command(subcommand)]
         command: team::ReviewCommand,
@@ -259,6 +267,7 @@ pub enum Commands {
         command: development::BenchmarkCommand,
     },
     /// Local database and experience health; never runs experiments.
+    #[command(display_order = 6)]
     Doctor {
         /// Return non-zero when production-readiness checks are degraded or fail.
         #[arg(long)]
@@ -309,6 +318,7 @@ pub enum Commands {
         command: mcp::McpCommand,
     },
     /// Plan and apply a private, single-user production installation.
+    #[command(visible_alias = "connect", display_order = 3)]
     Setup(setup::SetupArgs),
     /// Create a recovery point, migrate once, and refresh managed installation files.
     Upgrade(setup::SetupArgs),
@@ -369,6 +379,7 @@ pub enum Commands {
         forecast: Option<crate::core::FailureForecastId>,
     },
     /// Count recorded evidence and Lesson states.
+    #[command(display_order = 4)]
     Status,
     /// Run a noninteractive command in a detached worktree; capture output and diff.
     Run(RunArgs),
@@ -390,6 +401,7 @@ pub enum Commands {
         command: economics::ExploreCommand,
     },
     /// Propose and inspect scoped, revisable Lessons.
+    #[command(visible_alias = "lessons", display_order = 5)]
     Lesson {
         #[command(subcommand)]
         command: LessonCommand,
@@ -537,6 +549,20 @@ impl RunArgs {
 
 #[derive(Debug, Subcommand)]
 pub enum LessonCommand {
+    /// Preview a portable advisory and obtain its revision-specific digest.
+    Review {
+        id: LessonId,
+        #[arg(long, value_enum, default_value = "team")]
+        format: sharing::Format,
+    },
+    /// Emit only the reviewed advisory to stdout. Never includes commands or traces.
+    Export {
+        id: LessonId,
+        #[arg(long, value_enum, default_value = "team")]
+        format: sharing::Format,
+        #[arg(long)]
+        review: String,
+    },
     History {
         id: LessonId,
     },
@@ -584,6 +610,7 @@ pub enum LessonCommand {
         #[arg(long)]
         reason: String,
     },
+    #[command(visible_alias = "explain")]
     Show {
         id: LessonId,
     },
@@ -704,6 +731,13 @@ pub enum ExperienceCommand {
 #[allow(clippy::large_enum_variant)]
 #[serde(tag = "event", rename_all = "snake_case")]
 pub enum Response {
+    Demo {
+        baseline: crate::experience::Outcome,
+        correction: crate::experience::Outcome,
+        replay: ExperimentConclusion,
+        consumer: crate::experience::Outcome,
+        unrelated_matches: usize,
+    },
     Knowledge {
         result: serde_json::Value,
     },
@@ -913,6 +947,30 @@ impl Response {
             return Ok(());
         }
         match self {
+            Self::Demo { .. } => {
+                writeln!(
+                    stdout,
+                    "Offline demo • disposable Git repository and simulated agents"
+                )?;
+                writeln!(
+                    stdout,
+                    "Agent A    Regeneration overwrote the edit to generated/client.py. Check failed."
+                )?;
+                writeln!(
+                    stdout,
+                    "           Edited templates/client.j2. Check passed."
+                )?;
+                writeln!(
+                    stdout,
+                    "Hardknock  Replayed both edits from the same commit. Verified the correction."
+                )?;
+                writeln!(
+                    stdout,
+                    "Agent B    Retrieved the lesson in a fresh session. Edited the template. Check passed."
+                )?;
+                writeln!(stdout, "Agent C    No lesson matched other.py.")?;
+                writeln!(stdout, "Repeat failure avoided. Temporary data removed.")?;
+            }
             Self::Knowledge { result } => knowledge::print(result, &mut stdout)?,
             Self::Abstraction { result } => {
                 serde_json::to_writer_pretty(&mut stdout, result)?;
@@ -993,6 +1051,13 @@ impl Response {
                     writeln!(stdout, "  signature: {}", signature.signature)?;
                 }
                 if let Some(lesson) = lesson {
+                    if lesson.status == crate::lesson::LessonStatus::Candidate {
+                        writeln!(
+                            stdout,
+                            "Review candidate with hardknock lessons explain {}",
+                            lesson.id
+                        )?;
+                    }
                     if experiment.is_some() {
                         writeln!(
                             stdout,
@@ -1444,6 +1509,17 @@ fn container_provider<'a>(
 }
 
 pub async fn execute(cli: &Cli, cancel: &Cancellation) -> Result<Response> {
+    if matches!(cli.command, Commands::Demo) {
+        return demo::run(cancel, false).await;
+    }
+    if matches!(
+        cli.command,
+        Commands::Benchmark {
+            command: development::BenchmarkCommand::Transfer
+        }
+    ) {
+        return demo::run(cancel, true).await;
+    }
     let raw_home = cli
         .home
         .clone()
@@ -1552,6 +1628,7 @@ pub async fn execute(cli: &Cli, cancel: &Cancellation) -> Result<Response> {
     let state = if matches!(
         cli.command,
         Commands::Run(_)
+            | Commands::Init
             | Commands::Lesson {
                 command: LessonCommand::Search { .. } | LessonCommand::Test { .. }
             }
@@ -1835,7 +1912,8 @@ pub async fn execute(cli: &Cli, cancel: &Cancellation) -> Result<Response> {
         Commands::Why { experience, .. } => Ok(Response::Why {
             explanation: Box::new(store.explain(experience.as_ref())?),
         }),
-        Commands::Status => Ok(Response::Status {
+        Commands::Demo => unreachable!(),
+        Commands::Init | Commands::Status => Ok(Response::Status {
             counts: store.status_counts()?,
         }),
         Commands::Run(args) => {
@@ -2088,6 +2166,10 @@ pub async fn execute(cli: &Cli, cancel: &Cancellation) -> Result<Response> {
             })
         }
         Commands::Lesson { command } => match command {
+            LessonCommand::Review { id, format } => sharing::share(&store, id, *format, None),
+            LessonCommand::Export { id, format, review } => {
+                sharing::share(&store, id, *format, Some(review))
+            }
             LessonCommand::History { .. }
             | LessonCommand::Impact { .. }
             | LessonCommand::Quarantine { .. }

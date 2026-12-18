@@ -1,0 +1,48 @@
+# Developer learning plan
+
+This sequence tracks product readiness separately from the research milestones.
+The baseline is 87ffa4e. Preserve the Rust ledger, paired trials, activation
+controls, and effect lifecycle. Keep private data in HARDKNOCK_HOME.
+
+| Priority | Step | Acceptance test |
+| --- | --- | --- |
+| P0 | M0 • build reliability | Check signed and unsigned stat fields, interrupted installer recovery, and repeated Claude install/removal. Require both CI platforms, MSRV, package install, and strict lint before tagging. |
+| P0 | M1 • first run | Run an offline demo from an installed binary outside a checkout. Verify the packaged commands and release evidence before publishing signed binaries. |
+| P0 | M2 • correction discovery | Match a failed and a corrected action with independent checks in the same scope. Store candidates with provenance. Require controlled replay for support. Abstain on ambiguous input. |
+| P0 | M3 • fresh sessions | Retrieve a supported lesson for the relevant action or target through CLI and Bridge. Suppress unrelated actions, paths, and repositories. |
+| P0 | M4 • host qualification | Exercise both directions of Claude Code and Codex transfer on disposable projects. Record versions, traces, check results and negative controls. Keep live compatibility pending until those runs pass. |
+| P1 | M5 • team review | Preview the portable projection, bind consent to its exact revision, exclude private evidence and inactive lessons, and verify a Git diff before sharing. |
+| P1 | M6 • KedgeSpec | Validate advisory tenets against the local authoring schema. Require an explicit fact binding in the receiving policy. |
+| P1 | M7 • KedgeFlow | Validate a frozen handoff against the receiving protocol. Require independent signing, admission, issuance, dispatch and reconciliation before claiming protected execution. Never convert local authorization into a remote grant. |
+| P1 | M8 • transfer | Compare a fresh consumer with a stateless run and an unrelated negative control, then repeat with real hosts. Report failures and false positives as well as successes. |
+
+Release gates use the [existing runbook](release-candidate-runbook.md) and
+[production validation](production-validation.md). Passing a local fixture
+does not qualify a live host, confer execution authority, or publish a release.
+
+## Implementation checkpoint
+
+- **M0 and M1.** The installer test keeps the original inode allocated.
+  The setup fixture covers both a missing host and a detected executable.
+  Timestamp checks accept signed and unsigned platform fields and reject
+  invalid values. The package CI job runs the installed demo. Hosted Linux,
+  minimum-version and pinned-toolchain results are still required. Publication
+  requires a signed release tag and the existing protected workflow.
+- **M2 and M3.** [Checked corrections](learning-quickstart.md) are available
+  in opted-in scripts and single-action Bridge runs. Discovery never replays
+  a native action on its own. Add more detectors only after measuring
+  false matches and abstentions in ordinary projects.
+- **M4.** Local Codex CLI 0.173.0 passed core schema and initialization checks.
+  Its live smoke requested approval and was recorded as interrupted. Claude
+  Code was unavailable. Neither result qualifies live cross-host transfer.
+  The Bridge integration suite covers simulated transfer in both directions.
+- **M5 and M6.** Team export is a reviewed advisory for Git. KedgeSpec export
+  produces a v0.8 document for validation and explicit fact binding. Automatic
+  import of repository-supplied commands is outside this workflow.
+- **M7.** The [offline handoff](kedgeflow.md) maps a prepared effect to a
+  v0.9 proposal payload. Protected execution and external receipt verification
+  still require an independent receiving service.
+- **M8.** `hardknock benchmark transfer` compares one task per simulated arm.
+  Capture results with `--json`. Track repeat failure, unrelated-file matches
+  and cross-repository matches separately. This case tests the mechanism.
+  It cannot estimate how often agents improve in real repositories.

@@ -69,7 +69,7 @@ C lacks the pnpm workspace marker/family tag: npm succeeds with no injected Less
 
 Use `run --script` with explicit required checks, then `lesson propose --experience ... --avoid ... --prefer ...` and `experiment run --lesson ...`. The entire recorded script is the replacement unit. File-operation and custom ActionPatterns are representable but not executable mutations. Proposals from opaque generic-agent runs are inspectable Candidates; attempting to replay them fails rather than guessing their internal actions.
 
-The V0.1 deterministic reflection provider recognizes only fixture A; B/C/D do not invent new hypotheses automatically. Manual proposals work for other scripts. External-command/LLM reflection is deferred; no API call is needed to test the empirical loop.
+The V0.1 deterministic reflection provider recognizes only fixture A; B/C/D do not invent new hypotheses automatically. For ordinary checked scripts and native observations, [correction discovery](learning-quickstart.md) compares failed and successful attempts. Manual proposals remain available. External-command/LLM reflection is deferred; no API call is needed to test the empirical loop.
 
 ## Equivalence and limits
 

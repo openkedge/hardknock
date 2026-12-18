@@ -121,6 +121,8 @@ pub enum EpisodeCommand {
 }
 #[derive(Debug, Subcommand)]
 pub enum BenchmarkCommand {
+    /// Compare stateless and advised consumers on a generated-file task.
+    Transfer,
     TransactionalEffects {
         #[arg(long)]
         output: Option<PathBuf>,

@@ -188,6 +188,8 @@ pub struct Lesson {
     pub source_experience: ExperienceId,
     pub hypothesis_id: HypothesisId,
     pub status: LessonStatus,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub trigger: Option<crate::reflection::correction::Trigger>,
     pub context_match: ContextSelector,
     pub claim: String,
     pub rationale: String,
@@ -215,6 +217,7 @@ impl Lesson {
             source_experience: h.source_experience.clone(),
             hypothesis_id: h.id.clone(),
             status: LessonStatus::Candidate,
+            trigger: h.trigger.clone(),
             context_match: h.context_match.clone(),
             claim: h.claim.clone(),
             rationale: h.rationale.clone(),

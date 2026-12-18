@@ -41,15 +41,6 @@ pub struct QueryContext {
 }
 impl QueryContext {
     pub fn new(context: &ExperienceContext, task: &str, actions: Vec<ActionPattern>) -> Self {
-        let mut actions = actions;
-        if context
-            .tags
-            .iter()
-            .any(|t| t == "fixture-family:pnpm-workspace-v2")
-            && actions.iter().any(|a| a.matches_shell("npm install"))
-        {
-            actions.push(ActionPattern::shell("./agent-script.sh baseline"));
-        }
         Self {
             repository: context.repository.clone(),
             environment: context.environment.clone(),
@@ -157,6 +148,45 @@ pub fn freshness_score(
     }
     (RelevanceScore(base.0 * health.multiplier), matched)
 }
+/// Explicit proposals take precedence over task text. Never let repository
+/// markers alone deliver a correction to an unrelated edit.
+fn correction_signal(lesson: &Lesson, query: &QueryContext) -> Option<&'static str> {
+    use crate::reflection::correction::{Detector, Trigger, task_hash};
+    let Some(Trigger::Correction {
+        detector,
+        task_hash: expected,
+        ..
+    }) = &lesson.trigger
+    else {
+        return None;
+    };
+    if !query.proposed_actions.is_empty() {
+        return query
+            .proposed_actions
+            .iter()
+            .find_map(|action| match (action, detector) {
+                (
+                    ActionPattern::FileOperation { pattern },
+                    Detector::GeneratedFile { output, .. },
+                ) if pattern == output
+                    || std::path::Path::new(pattern) == query.repository.path.join(output) =>
+                {
+                    Some("generated_target")
+                }
+                _ if Some(action) == lesson.avoid.as_ref() => Some("proposed_action"),
+                _ => None,
+            });
+    }
+    if let Detector::GeneratedFile { output, .. } = detector {
+        return query
+            .task
+            .split(|c: char| c.is_whitespace() || ",:;!?()[]'\"`".contains(c))
+            .any(|word| word.trim_end_matches('.') == output)
+            .then_some("generated_target");
+    }
+    (task_hash(&query.task) == *expected).then_some("same_task")
+}
+
 impl RelevancePolicy for DeterministicRelevance {
     fn score(
         &self,
@@ -187,16 +217,21 @@ impl RelevancePolicy for DeterministicRelevance {
                 weight: 0.20,
             });
         }
-        if let Some(avoid) = &lesson.avoid
-            && context.proposed_actions.iter().any(|action| {
-                action
-                    .shell_script()
-                    .is_some_and(|script| avoid.matches_shell(script))
-            })
-        {
+        use crate::reflection::correction::Trigger;
+        if matches!(lesson.trigger, Some(Trigger::Correction { .. })) {
+            let Some(signal) = correction_signal(lesson, context) else {return (RelevanceScore(0.0),vec![])};
+            matches.push(ContextMatch {
+                signal: signal.into(),
+                value: "Checked correction in this repository".into(),
+                weight: if scope.required_markers.is_empty() {0.60} else {0.30},
+            });
+        } else if let Some(action) = context.proposed_actions.iter().find(|action| {
+            lesson.avoid.as_ref() == Some(*action)
+            || matches!(&lesson.trigger, Some(Trigger::Alias {script}) if action.matches_shell(script))
+        }) {
             matches.push(ContextMatch {
                 signal: "proposed_action".into(),
-                value: avoid.shell_script().unwrap_or_default().into(),
+                value: action.shell_script().unwrap_or_default().into(),
                 weight: 0.30,
             });
         }
@@ -262,6 +297,12 @@ impl LessonRetriever for DeterministicRetriever<'_> {
                 Some(format!("Lesson state {:?} is not eligible", lesson.status))
             } else if !lesson.context_match.matches(&context.experience_context()) {
                 Some("Required repository/marker/tag/environment scope does not match".into())
+            } else if matches!(
+                lesson.trigger,
+                Some(crate::reflection::correction::Trigger::Correction { .. })
+            ) && correction_signal(&lesson, context).is_none()
+            {
+                Some("Correction target or task does not match".into())
             } else if relevance < self.options.minimum {
                 Some(format!(
                     "Relevance {:.2} is below threshold {:.2}",

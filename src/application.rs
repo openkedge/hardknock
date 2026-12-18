@@ -184,15 +184,24 @@ pub fn prepare_advice(
     if options.enabled {
         let directory = root.join(".hardknock");
         // This reserved input must never overwrite or follow repository files/symlinks.
-        fs::create_dir(&directory).map_err(|e| {
-            if e.kind() == std::io::ErrorKind::AlreadyExists {
-                Error::Intervention(
-                    "Cannot inject experience: .hardknock already exists in the snapshot".into(),
-                )
-            } else {
-                Error::Io(e)
+        if let Err(error) = fs::create_dir(&directory) {
+            if error.kind() != std::io::ErrorKind::AlreadyExists {
+                return Err(error.into());
             }
-        })?;
+            // A Git-tracked lessons/ directory may coexist with private
+            // runtime inputs. Never consume its contents or follow a link.
+            if !fs::symlink_metadata(&directory)?.is_dir()
+                || !fs::read_dir(&directory)?.all(|entry| {
+                    entry.is_ok_and(|e| {
+                        e.file_name() == "lessons" && e.file_type().is_ok_and(|t| t.is_dir())
+                    })
+                })
+            {
+                return Err(Error::Intervention(
+                    "Cannot inject experience: .hardknock already exists with reserved files or symlinks".into(),
+                ));
+            }
+        }
         let mut markdown = String::from(
             "# Relevant Hardknock Experience\n\nThese are scoped recommendations, not permissions or universal rules.\nSee context.json for the complete typed evidence and matching explanation.\n\n",
         );

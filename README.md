@@ -1,63 +1,66 @@
 # Hardknock
 
-**Evidence-backed experience for autonomous agents.** Hardknock runs bounded trials, records what happened, and uses tested, scoped lessons to inform later work. The agent still decides what to do; Hardknock preserves the evidence across runs and agents.
+**Stop AI agents from repeating the same mistakes.**
+
+Hardknock helps coding agents learn from checked failures and corrections.
+It tests candidate lessons in disposable Git worktrees and brings relevant
+advice into later sessions. Evidence stays local by default.
 
 <p align="center">
   <img src="hardknock-murph.png" alt="Murph, the Hardknock axolotl, holding a wrench and an experiment checklist" width="200">
 </p>
 
-An agent can fail a task, explain the failure convincingly, and still learn the wrong rule. Hardknock treats that explanation as a hypothesis. It compares alternatives from recorded starting conditions, evaluates the results with explicit checks, and retains both supporting and contradictory evidence. Lessons have scope and can be revised or retired.
-
-```text
-Task → disposable Reality → execution + checks → immutable Experience
-                                                   ↓
-                                  hypothesis → controlled trial
-                                                   ↓
-                                    scoped Lesson → later decision
-```
-
-## What it helps you do
-
-- **Catch convincing-but-wrong conclusions.** An agent can fail, explain the failure persuasively, and learn the wrong rule. Hardknock treats the explanation as a hypothesis and tests it against recorded starting conditions.
-- **Compare alternatives fairly.** Run two or more strategies from the same committed state in disposable Git Realities, judge them with explicit checks, and keep both supporting and contradictory evidence.
-- **Keep evidence across runs and agents.** Experiences are immutable; Lessons are scoped and can be revised or retired. The agent still decides what to do — Hardknock preserves the evidence.
-- **Stay safe by default.** Recommendations never touch your source repository, external effects need a separate explicit commit, and agents cannot approve themselves.
-
 ## Try it
 
-Hardknock is a pre-release Rust CLI. Build it on Linux or macOS with Rust 1.88
-or newer, Git, and a C compiler, then run the deterministic demo — no model,
-package manager, or network service required:
+From this checkout, run the offline demo with Rust, a C compiler and Git
+on Linux or macOS. The first build downloads dependencies.
 
 ```bash
-scripts/demo.sh
+cargo run --locked -- demo
 ```
 
-The demo stages the committed `strategy-choice` fixture in a throwaway repository
-and compares two upgrade strategies from the same starting state. The direct
-upgrade fails its check; the staged upgrade passes. Hardknock reports a
-**CONTROLLED** comparison, recommends `staged`, and stores two immutable
-Experiences — but does **not** apply the winning candidate to your repository.
+The demo uses simulated agents, a temporary repository and a private ledger.
+It runs real shell commands and checks, reopens the ledger for a fresh
+consumer, and deletes the temporary project. No agent account is needed.
 
-The script wraps a single command; run it yourself to see the exact form:
+```text
+$ hardknock demo
+Offline demo • disposable Git repository and simulated agents
+Agent A    Regeneration overwrote the edit to generated/client.py. Check failed.
+           Edited templates/client.j2. Check passed.
+Hardknock  Replayed both edits from the same commit. Verified the correction.
+Agent B    Retrieved the lesson in a fresh session. Edited the template. Check passed.
+Agent C    No lesson matched other.py.
+Repeat failure avoided. Temporary data removed.
+```
+
+## Start in your repository
+
+Install from this checkout with `cargo install --locked --path .`. Then, in a
+clean, committed project, preview the setup for your agent.
 
 ```bash
-cargo build --locked
-target/debug/hardknock --home "$(mktemp -d)" --repo /path/to/committed/project try \
-  --agent test-agent \
-  --candidate 'direct=direct-upgrade' \
-  --candidate 'staged=staged-upgrade' \
-  --check './test.sh'
+hardknock init
+hardknock connect --agent claude --dry-run  # or --agent codex
+hardknock status
+hardknock lessons list
+hardknock doctor
 ```
 
-See the [experiment walkthrough](docs/agent-experiments.md) for the result
-format, limitations, and a non-fixture example.
+Remove `--dry-run` to apply managed setup. Claude uses hooks. Codex uses
+the Hardknock App Server runner. [Integration instructions](docs/integrations.md)
+cover the host-specific steps and current compatibility limits.
 
-For your own clean, committed repository, start with
-`hardknock --repo /path/to/project run --help` or the [CLI reference](docs/cli.md).
-Provide a `--check` command when you need a task outcome: a process exit code
-alone does not establish task success. `HARDKNOCK_HOME` or `--home` selects a
-dedicated data directory outside the source repository.
+**What can it learn today?** With independent checks, Hardknock can detect
+three kinds of corrections between comparable attempts. It recognizes
+specific generated-file edits, pnpm workspace installs and Makefile builds.
+A candidate stays private and out of advice until a controlled experiment
+supports it. A reported success alone never establishes an outcome.
+
+[Try a real correction and review a team lesson](docs/learning-quickstart.md)
+or [compare upgrade strategies](docs/agent-experiments.md) with
+`scripts/demo.sh`. The [productization plan](docs/productization.md) tracks
+release and live-agent qualification.
 
 ## What it covers
 

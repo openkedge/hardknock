@@ -3,6 +3,7 @@
 
 mod adapter;
 pub mod benchmark;
+pub mod kedgeflow;
 mod manager;
 mod mock;
 mod model;

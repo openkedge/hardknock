@@ -3,3 +3,6 @@
 
 __pycache__/
 *.pyc
+
+# Local Xcode tool lookup cache
+/xcrun_db

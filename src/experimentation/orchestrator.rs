@@ -1099,6 +1099,7 @@ impl ExperimentOrchestrator<'_> {
             return Ok(vec![]);
         }
         let h = CandidateHypothesis {
+            trigger: None,
             id: HypothesisId::new(),
             source_experience: source.id.clone(),
             created_at: Utc::now(),

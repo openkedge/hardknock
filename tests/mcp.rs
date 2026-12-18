@@ -277,18 +277,38 @@ async fn stateless_stdio_processes_share_an_explicit_bridge_session() {
         )],
     );
     assert_eq!(recorded[0]["result"]["isError"], false);
+    let report: Value = serde_json::from_str(
+        recorded[0]["result"]["content"][0]["text"]
+            .as_str()
+            .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(report["claim_evidence"], "self_reported");
     let client = BridgeClient::new(&home);
     let status = client
         .request(AgentEvent::RunStatus {
-            hardknock_session_id: session,
+            hardknock_session_id: session.clone(),
             run_id: "mcp-live-fixture".into(),
         })
         .await
         .unwrap();
-    assert!(matches!(
-        status["status"].as_str(),
-        Some("queued" | "completed")
-    ));
+    let mut status = status;
+    for _ in 0..100 {
+        if status["status"] != "queued" {
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+        status = client
+            .request(AgentEvent::RunStatus {
+                hardknock_session_id: session.clone(),
+                run_id: "mcp-live-fixture".into(),
+            })
+            .await
+            .unwrap();
+    }
+    assert_eq!(status["status"], "completed");
+    assert_eq!(status["claimed_success"], true);
+    assert_eq!(status["outcome"], "inconclusive");
 
     cancellation.cancel();
     bridge.take().unwrap().await.unwrap().unwrap();

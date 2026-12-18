@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
+pub mod correction;
+
 use crate::{
     Error, Result,
     core::{AgentIdentity, ExperienceId, HypothesisId},
@@ -16,6 +18,8 @@ pub struct CandidateHypothesis {
     pub created_at: DateTime<Utc>,
     pub claim: String,
     pub rationale: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub trigger: Option<crate::reflection::correction::Trigger>,
     pub context_match: ContextSelector,
     pub avoid: ActionPattern,
     pub prefer: ActionPattern,
@@ -50,6 +54,7 @@ impl ReflectionProvider for ManualReflection {
             ));
         }
         Ok(vec![CandidateHypothesis {
+            trigger: None,
             id: HypothesisId::new(),
             source_experience: experience.id.clone(),
             created_at: Utc::now(),
@@ -105,6 +110,9 @@ impl ReflectionProvider for DeterministicReflection {
                 .iter()
                 .any(|t| t == "fixture-family:pnpm-workspace-v2")
             {
+                h.trigger = Some(correction::Trigger::Alias {
+                    script: "npm install".into(),
+                });
                 h.context_match.repository = None;
                 h.context_match.required_markers = vec![
                     "pnpm-workspace.yaml".into(),

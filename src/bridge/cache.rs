@@ -10,7 +10,7 @@ use crate::{
     lesson::{ActionPattern, Lesson, LessonStatus},
     resilience::{Recovery, RecoveryStatus, Reflex, ReflexStatus},
     retrieval::{QueryContext, Recommendation, RetrievedLesson, freshness_score},
-    store::Store,
+    store::{EpistemicStore, Store},
 };
 
 #[derive(Clone, Default)]
@@ -60,6 +60,15 @@ impl ExperienceHotCache {
         {
             if store.causal_artifact_quarantined(&id)? {
                 blocked.insert(id);
+            }
+        }
+        for lesson in &lessons {
+            if matches!(
+                store.lesson_activation_state(&lesson.id)?,
+                crate::epistemic::ExperienceActivationState::Disabled
+                    | crate::epistemic::ExperienceActivationState::Quarantined
+            ) {
+                blocked.insert(lesson.id.to_string());
             }
         }
         lessons.retain(|l| !blocked.contains(&l.id.to_string()));

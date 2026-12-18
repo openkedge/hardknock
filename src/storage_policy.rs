@@ -1647,7 +1647,8 @@ fn restore_isolated_candidate(parent: &OwnedFd, quarantine_name: &OsStr, basenam
 fn stat_matches_candidate(stat: &Stat, candidate: &ArtifactInventoryEntry) -> bool {
     stat_matches_isolated_candidate(stat, candidate)
         && Some(stat.st_ctime) == candidate.change_unix_seconds
-        && Some(stat_time_nanoseconds(stat.st_ctime_nsec)) == candidate.change_nanoseconds
+        && stat_time_nanoseconds(stat.st_ctime_nsec)
+            .is_some_and(|n| Some(n) == candidate.change_nanoseconds)
 }
 
 #[cfg(unix)]
@@ -1658,7 +1659,8 @@ fn stat_matches_isolated_candidate(stat: &Stat, candidate: &ArtifactInventoryEnt
         && stat_device(stat) == candidate.device
         && stat_inode(stat) == candidate.inode
         && stat_modified_seconds(stat) == candidate.modified_unix_seconds
-        && Some(stat_time_nanoseconds(stat.st_mtime_nsec)) == candidate.modified_nanoseconds
+        && stat_time_nanoseconds(stat.st_mtime_nsec)
+            .is_some_and(|n| Some(n) == candidate.modified_nanoseconds)
 }
 
 #[cfg(unix)]
@@ -1684,6 +1686,7 @@ fn stat_modified_seconds(stat: &Stat) -> u64 {
 }
 
 #[cfg(unix)]
+#[allow(clippy::useless_conversion)] // dev_t is signed on macOS.
 fn stat_device(stat: &Stat) -> Option<u64> {
     u64::try_from(stat.st_dev).ok()
 }
@@ -1700,12 +1703,12 @@ fn stat_link_count(stat: &Stat) -> Option<u64> {
 }
 
 #[cfg(unix)]
-#[allow(clippy::useless_conversion)]
-fn stat_time_nanoseconds<T>(value: T) -> i64
-where
-    T: Into<i64>,
-{
-    value.into()
+fn stat_time_nanoseconds(value: impl TryInto<i64>) -> Option<i64> {
+    // rustix uses unsigned nanoseconds on Linux and signed values on Darwin.
+    value
+        .try_into()
+        .ok()
+        .filter(|n| (0..1_000_000_000).contains(n))
 }
 
 fn modified_seconds(metadata: &fs::Metadata, path: &Path) -> Result<u64, StoragePolicyError> {
@@ -1759,6 +1762,15 @@ mod tests {
         time::Duration,
     };
     use tempfile::tempdir;
+
+    #[test]
+    fn nanoseconds_accept_both_platform_types_and_reject_invalid_values() {
+        assert_eq!(stat_time_nanoseconds(999_999_999_u64), Some(999_999_999));
+        assert_eq!(stat_time_nanoseconds(0_i64), Some(0));
+        assert_eq!(stat_time_nanoseconds(-1_i64), None);
+        assert_eq!(stat_time_nanoseconds(1_000_000_000_u64), None);
+        assert_eq!(stat_time_nanoseconds(u64::MAX), None);
+    }
 
     fn test_policy(max_bytes: u64, max_files: u64) -> StoragePolicy {
         StoragePolicy {

@@ -35,7 +35,7 @@ pub struct GitRealityProvider<'a> {
     store: &'a Store,
 }
 
-fn git(repo: &Path) -> Command {
+pub(crate) fn git(repo: &Path) -> Command {
     let mut command = Command::new("git");
     // The caller's Git routing variables must not redirect our bookkeeping.
     for (key, _) in env::vars_os() {

@@ -322,9 +322,14 @@ async fn execute_prepared(
         }
         let mut perturbations = request.perturbations;
         if let Some(options) = resilience { perturbations.extend(options.perturbations.iter().map(|p| Perturbation::Local { perturbation_id: p.id.clone() })); }
+        let mut tags = context.tags.clone();
+        if learning.enabled && !learning.fixture && replay.is_some()
+            && reality.execution_boundary.provider != "container" && !experimental {
+            tags.push("learning-script-v1".into());
+        }
         let experience = Experience {
             experiment,
-            id, created_at: Utc::now(), goal: request.goal, tags: context.tags.clone(), context,
+            id, created_at: Utc::now(), goal: request.goal, tags, context,
             starting_state: request.state, reality_id: reality.id.clone(), execution_id: execution.id.clone(), agent: request.agent,
             actions, perturbations, outcome: Outcome::from_evaluation(&evaluation),
             failure_signatures: signatures, evaluation,

@@ -22,6 +22,7 @@ pub const MARKERS: &[&str] = &[
     "package.json",
     "pnpm-workspace.yaml",
     "Cargo.toml",
+    "Makefile",
     "go.mod",
     "pyproject.toml",
     "requirements.txt",

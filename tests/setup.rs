@@ -236,20 +236,37 @@ fn claude_setup_uses_the_stable_binary_and_preserves_user_hooks() {
     .unwrap();
     fs::set_permissions(&settings, fs::Permissions::from_mode(0o600)).unwrap();
 
-    for _ in 0..2 {
-        let output = run(
-            &user_home,
-            &data_home,
-            &[
+    // Strict doctor distinguishes a missing host (error) from installed
+    // hooks awaiting a live session (warning). Don't depend on the CI PATH.
+    let bin = user_home.join("bin");
+    private_directory(&bin);
+    let setup = || {
+        command(&user_home, &data_home)
+            .env("PATH", &bin)
+            .args([
                 "setup",
                 "--agent",
                 "claude",
                 "--mode",
                 "ci",
                 "--non-interactive",
-            ],
-        );
-        assert_eq!(output.status.code(), Some(1));
+            ])
+            .output()
+            .unwrap()
+    };
+    let missing = setup();
+    assert_eq!(missing.status.code(), Some(2));
+    assert!(
+        result(&missing)["health"]["report"]["checks"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|c| c["id"] == "integrations.compatibility" && c["details"]["agents"] == "claude")
+    );
+    std::os::unix::fs::symlink("/usr/bin/true", bin.join("claude")).unwrap();
+    for _ in 0..2 {
+        let output = setup();
+        assert_eq!(output.status.code(), Some(1), "{output:?}");
     }
     let installed: Value = serde_json::from_slice(&fs::read(&settings).unwrap()).unwrap();
     assert_eq!(installed["model"], "keep");

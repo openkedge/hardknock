@@ -382,7 +382,7 @@ pub fn record(
         }
     }
     let failure_signatures = crate::experience::failure_signatures(&evaluation, &aggregate)?;
-    let experience = Experience {
+    let mut experience = Experience {
         experiment: None,
         id,
         created_at: Utc::now(),
@@ -426,6 +426,9 @@ pub fn record(
         application_report_errors: vec![],
         resilience: None,
     };
+    if session.clean_start && actions.len() == 1 && experience.observed_actions.len() == 1 {
+        experience.tags.push("bridge-single-shell-v1".into());
+    }
     store.persist_bridge_experience(&reality, &execution, &experience, &session.id, run)?;
     Ok(experience)
 }

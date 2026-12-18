@@ -78,7 +78,7 @@ The facade exposes three tools:
 | Tool | Boundary |
 | --- | --- |
 | `hardknock_query_context` | Reads bounded scoped context. It can create a Bridge session and returns its `hardknock_session_id`. |
-| `hardknock_record_outcome` | Records a bounded outcome for that explicit session. |
+| `hardknock_record_outcome` | Records a bounded claim for that explicit session. The result labels it `claim_evidence: self_reported`. Only configured local checks establish the evaluated outcome. |
 | `hardknock_experiment_status` | Reads bounded progress for an experiment started through a separately authorized native or CLI path. |
 
 The modern MCP contract is stateless. An agent must retain the

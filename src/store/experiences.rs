@@ -127,3 +127,32 @@ impl Store {
         Ok(())
     }
 }
+
+impl Store {
+    /// Use only the most recent attempt for the same repository and task.
+    /// Never search past an intervening success for an older failure.
+    /// Bound JSON inspection on the Bridge recording worker even with a large ledger.
+    pub(crate) fn previous_attempt(&self, current: &Experience) -> Result<Option<Experience>> {
+        let data: Option<String> = self
+            .connection
+            .query_row(
+                "SELECT data FROM (
+                     SELECT rowid AS seq, data FROM experiences
+                     WHERE rowid < (SELECT rowid FROM experiences WHERE id=?1)
+                     ORDER BY rowid DESC LIMIT 128
+                 )
+                 WHERE json_extract(data,'$.goal')=?2
+                   AND json_extract(data,'$.starting_state.repo_path')=?3
+                 ORDER BY seq DESC LIMIT 1",
+                params![
+                    current.id.to_string(),
+                    current.goal,
+                    current.starting_state.repo_path.to_str()
+                ],
+                |row| row.get(0),
+            )
+            .optional()?;
+        data.map(|data| Ok(serde_json::from_str(&data)?))
+            .transpose()
+    }
+}

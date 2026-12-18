@@ -477,7 +477,7 @@ where
                         external_metadata: Value::Null,
                     }))
                     .await?;
-                json!({"hardknock_session_id":session,"outcome":outcome})
+                json!({"hardknock_session_id":session,"outcome":outcome,"claim_evidence":"self_reported"})
             }
             "hardknock_experiment_status" => {
                 let args: ExperimentStatusArgs = parse_arguments(call.arguments)?;
@@ -1254,7 +1254,7 @@ fn tool_input_schema(name: &str) -> Value {
                     "maxLength": 256
                 },
                 "run_id": {"type": "string", "maxLength": 256},
-                "success": {"type": ["boolean", "null"]},
+                "success": {"type": ["boolean", "null"], "description":"Self-report only. Configured local checks determine the evaluated outcome."},
                 "summary": {"type": "string", "maxLength": MAX_SUMMARY_BYTES},
                 "duration_ms": {"type": "integer", "minimum": 0},
                 "termination": {

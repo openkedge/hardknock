@@ -98,6 +98,7 @@ mod tests {
     fn candidate() -> Lesson {
         Lesson::candidate(
             &CandidateHypothesis {
+                trigger: None,
                 id: HypothesisId::new(),
                 source_experience: ExperienceId::new(),
                 created_at: chrono::Utc::now(),

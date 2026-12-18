@@ -903,6 +903,7 @@ fn cache_reflex_mapping_scope_and_thousand_rule_latency() {
         reflection::CandidateHypothesis,
     };
     let hypothesis = CandidateHypothesis {
+        trigger: None,
         id: HypothesisId::new(),
         source_experience: ExperienceId::new(),
         created_at: chrono::Utc::now(),
@@ -1215,4 +1216,101 @@ fn adapters_share_hierarchy_resolution_and_agent_reports_cannot_relax() {
                 .is_err()
         );
     }
+}
+
+#[test]
+fn native_checked_correction_is_a_candidate_until_explicit_replay() {
+    let f = Fixture::new();
+    fs::write(f.repo.join("pnpm-workspace.yaml"), "packages: []\n").unwrap();
+    support::git(&f.repo, &["add", "."]);
+    support::git(&f.repo, &["commit", "-m", "workspace"]);
+    config(&f, vec!["grep -qx fixed tracked.txt".into()]);
+    let r = Runtime::new(&f.home);
+    for (agent, command) in [("claude", "npm install"), ("codex", "pnpm install")] {
+        let id = start(r.b(), &f, agent, agent);
+        let action = NormalizedAction::Shell {
+            command: command.into(),
+            cwd: f.repo.canonicalize().unwrap().display().to_string(),
+        };
+        r.b()
+            .handle(propose(&id, "install", action.clone()))
+            .unwrap();
+        if agent == "codex" {
+            fs::write(f.repo.join("tracked.txt"), "fixed\n").unwrap();
+        }
+        r.b().handle(complete(&id, "install", action)).unwrap();
+        finish(r.b(), &id);
+        r.b().flush().unwrap();
+    }
+    let store = Store::open(&f.home).unwrap();
+    let lessons = store.all_lessons().unwrap();
+    assert_eq!(lessons.len(), 1);
+    assert_eq!(
+        lessons[0].status,
+        hardknock::lesson::LessonStatus::Candidate
+    );
+    assert!(
+        lessons[0]
+            .prefer
+            .as_ref()
+            .unwrap()
+            .matches_shell("pnpm install")
+    );
+    assert!(store.experiments().unwrap().is_empty());
+    assert!(r.b().cache.read().unwrap().lessons.is_empty());
+}
+
+#[test]
+fn checked_build_transfers_to_a_fresh_host_only_after_replay() {
+    let f = Fixture::new();
+    fs::write(
+        f.repo.join("Makefile"),
+        "default:\n\t@echo draft > tracked.txt\nbuild:\n\t@echo ready > tracked.txt\n",
+    )
+    .unwrap();
+    support::git(&f.repo, &["add", "Makefile"]);
+    support::git(&f.repo, &["commit", "-m", "make targets"]);
+    config(&f, vec!["grep -qx ready tracked.txt".into()]);
+    let r = Runtime::new(&f.home);
+    for (name, cmd) in [("initial", "make"), ("corrected", "make build")] {
+        let session = start(r.b(), &f, "claude", name);
+        let action = NormalizedAction::Shell {
+            command: cmd.into(),
+            cwd: f.repo.canonicalize().unwrap().display().to_string(),
+        };
+        r.b()
+            .handle(propose(&session, name, action.clone()))
+            .unwrap();
+        let status = std::process::Command::new("/bin/sh")
+            .args(["-c", cmd])
+            .current_dir(&f.repo)
+            .status()
+            .unwrap();
+        assert!(status.success());
+        r.b().handle(complete(&session, name, action)).unwrap();
+        finish(r.b(), &session);
+        r.b().flush().unwrap();
+        fs::write(f.repo.join("tracked.txt"), "original\n").unwrap();
+    }
+    let candidate = f.cli(&["lessons", "list"], 0);
+    let id = candidate["lessons"][0]["id"].as_str().unwrap();
+    let query = |name: &str, task: &str| {
+        let session = start(r.b(), &f, "codex", name);
+        r.b()
+            .handle(AgentEvent::ContextRequested(ContextRequested {
+                hardknock_session_id: session,
+                task: Some(task.into()),
+            }))
+            .unwrap()["relevant_experience"]
+            .clone()
+    };
+    assert_eq!(query("before", "Evaluate tracked state"), json!([]));
+    let tested = f.cli(&["experiment", "run", "--lesson", id], 0);
+    assert_eq!(
+        tested["experiment"]["plan"]["external_reconstruction"],
+        true
+    );
+    assert_eq!(query("after", "Evaluate tracked state")[0]["id"], id);
+    assert_eq!(query("different", "Read other.py"), json!([]));
+    f.assert_source_unchanged();
 }

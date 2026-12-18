@@ -78,6 +78,14 @@ pub async fn execute_learning_run(
             lesson_ids.push(lesson.id);
         }
     }
+    // A prior script (especially one observed via Bridge) carries no replay
+    // permission. Persist candidates and leave execution to experiment run.
+    let correction =
+        if options.learning.enabled && !options.learning.fixture && !cancel.is_cancelled() {
+            crate::reflection::correction::discover(store, &initial.experience)?
+        } else {
+            None
+        };
     let mut retries: Vec<RunResult> = Vec::new();
     let mut reason = if options.retry {
         "Retry budget exhausted"
@@ -145,10 +153,13 @@ pub async fn execute_learning_run(
     }
     lesson_ids.sort_by_key(|id| id.to_string());
     lesson_ids.dedup();
-    let lessons = lesson_ids
+    let mut lessons = lesson_ids
         .iter()
         .map(|id| store.lesson(id))
         .collect::<Result<Vec<_>>>()?;
+    if let Some(lesson) = correction {
+        lessons.insert(0, lesson);
+    }
     Ok(LearningRunResult {
         initial,
         retries,

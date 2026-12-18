@@ -117,6 +117,7 @@ jobs:
           set -- "${install_root}/bin/"*
           test "$#" -eq 2
           "${install_root}/bin/hardknock" --version
+          (cd "${RUNNER_TEMP}" && "${install_root}/bin/hardknock" demo)
           "${install_root}/bin/hk-effect" --version
 
   installer:

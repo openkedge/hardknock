@@ -1008,3 +1008,56 @@ async fn transactional_effect_benchmark_reports_zero_supported_escape_and_real_r
     assert!(result.artifact.is_file());
     assert!(store.latest_effect_benchmark().unwrap().is_some());
 }
+
+#[test]
+fn kedgeflow_proposal_is_unsigned_pinned_and_never_commits() {
+    let (_home, store, external) = setup();
+    let manager = EffectManager::new(&store).unwrap();
+    let target = "mock://deployment/service-a";
+    external
+        .seed("mock-http", target, &json!({"version":1}))
+        .unwrap();
+    let effect = prepare(&manager, request(target, json!({"version":2})));
+    let prepared = store.prepared_effect(&effect.id).unwrap();
+    let expiry = chrono::Utc::now().timestamp_millis() + 30_000;
+    let mut binding = json!({
+        "scope_hash":prepared.scope_hash,"snapshot_fingerprint":prepared.before.fingerprint,
+        "tenant":"demo","subject":{"iss":"https://login.example.org","sub":"test"},
+        "workload_id":"spiffe://example.org/demo",
+        "delegation":{"access_token_digest":"a".repeat(64),"dpop_jkt":"A".repeat(43),
+        "authorization_server":"https://login.example.org","token_audience":"https://admission.example.org",
+        "scopes":["demo.update"],"expires_at":expiry},
+        "action":{"id":"demo:action:update","version":"1.0","digest":"b".repeat(64)},
+        "resource":{"id":"demo:service-a","incarnation":"1"},
+        "state_digest":"c".repeat(64),"expires_at":expiry
+    });
+    let map = |binding: &Value| {
+        kedgeflow::proposal(
+            &effect,
+            &prepared,
+            serde_json::from_value(binding.clone()).unwrap(),
+        )
+    };
+    let value = map(&binding).unwrap();
+    assert_eq!(value["execution_authority"], false);
+    assert_eq!(value["payload"]["parameters"], effect.payload);
+    assert_eq!(value["payload"]["baseline_state"][0]["version"], "1");
+    assert!(!value.to_string().contains(&prepared.preparation_token));
+    assert!(value.get("signature").is_none());
+    binding["scope_hash"] = json!("different");
+    assert!(map(&binding).is_err());
+    binding["scope_hash"] = json!(prepared.scope_hash);
+    binding["expires_at"] = json!(1);
+    assert!(map(&binding).is_err());
+    assert_eq!(
+        store.effect(&effect.id).unwrap().lifecycle,
+        EffectLifecycle::Prepared
+    );
+    assert_eq!(
+        external
+            .resource("mock-http", target)
+            .unwrap()
+            .mutation_count,
+        0
+    );
+}

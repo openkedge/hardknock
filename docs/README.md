@@ -4,6 +4,9 @@ Start with the [root README](../README.md) for a runnable example and current st
 
 ## Start and understand
 
+- [Learn from a correction](learning-quickstart.md) and [review product readiness](productization.md).
+- [KedgeFlow proposal handoff](kedgeflow.md) covers unsigned, offline effect mapping.
+
 - [Architecture](architecture.md): components, persistence, and safety boundaries.
 - [Experience model](experience-model.md): observations, hypotheses, Lessons, scope, and provenance.
 - [Controlled experiments](experiments.md) and [agent experiments](agent-experiments.md): paired trials and explicit strategy comparisons.

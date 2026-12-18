@@ -137,6 +137,7 @@ impl LessonStore for Store {
             || lesson.retired_reason.is_some()
             || lesson.validation.is_some()
             || h.source_experience != lesson.source_experience
+            || lesson.trigger != h.trigger
             || lesson.claim != h.claim
             || lesson.context_match != h.context_match
             || lesson.avoid.as_ref() != Some(&h.avoid)
@@ -178,7 +179,8 @@ impl LessonStore for Store {
         {
             return Err(Error::InvalidInput("Lesson status, confidence and evidence may only change through evidence or lifecycle operations".into()));
         }
-        if lesson.claim != previous.claim
+        if lesson.trigger != previous.trigger
+            || lesson.claim != previous.claim
             || lesson.context_match != previous.context_match
             || lesson.avoid != previous.avoid
             || lesson.prefer != previous.prefer
