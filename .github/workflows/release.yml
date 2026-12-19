@@ -352,6 +352,8 @@ jobs:
           python3 scripts/test_release_evidence.py
           python3 scripts/test_bridge_soak.py
           python3 scripts/test_service_templates.py
+          # The conformance test runs Cargo offline on a fresh runner.
+          cargo fetch --locked
           sh scripts/test_integration_conformance.sh
       - name: Check formatting
         run: cargo +"${RELEASE_RUST}" fmt --all --check

@@ -63,7 +63,7 @@ pub use learning::{LessonQuery, LessonStore, LessonSummary};
 pub use tools::ToolStore;
 
 /// Schema version produced by all migrations compiled into this binary.
-pub const LATEST_SCHEMA_VERSION: i64 = 30;
+pub const LATEST_SCHEMA_VERSION: i64 = 31;
 
 pub(crate) const HOME_ENTRIES: &[&str] = &[
     "hardknock.db",
@@ -351,8 +351,12 @@ impl Store {
             tx.execute_batch(include_str!("../migrations/029_team_governance.sql"))?;
             tx.execute("INSERT INTO schema_migrations(version) VALUES (29)", [])?;
         }
-        if version < LATEST_SCHEMA_VERSION {
+        if version < 30 {
             tx.execute_batch(include_str!("../migrations/030_distributed_sync.sql"))?;
+            tx.execute("INSERT INTO schema_migrations(version) VALUES (30)", [])?;
+        }
+        if version < LATEST_SCHEMA_VERSION {
+            tx.execute_batch(include_str!("../migrations/031_observation_arrays.sql"))?;
             tx.execute(
                 "INSERT INTO schema_migrations(version) VALUES (?1)",
                 [LATEST_SCHEMA_VERSION],

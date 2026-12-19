@@ -152,10 +152,10 @@ python3 scripts/test_service_templates.py
 sh scripts/test_integration_conformance.sh
 ```
 
-Also verify Rust 1.88:
+Also verify Rust 1.89:
 
 ```bash
-cargo +1.88.0 check --locked --all-targets --all-features
+cargo +1.89.0 check --locked --all-targets --all-features
 ```
 
 Stop the release if a required check fails, flakes, is skipped unexpectedly, or

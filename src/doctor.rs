@@ -1520,6 +1520,11 @@ mod tests {
         hasher.finalize_hex()
     }
 
+    fn release_prefix() -> tempfile::TempDir {
+        // The verifier checks every ancestor. Linux /tmp is intentionally world-writable.
+        tempfile::tempdir_in(env!("CARGO_MANIFEST_DIR")).unwrap()
+    }
+
     fn managed_installation(prefix: &Path) -> PathBuf {
         fs::create_dir_all(prefix.join("bin")).unwrap();
         fs::create_dir_all(prefix.join("share/doc/hardknock")).unwrap();
@@ -1752,7 +1757,7 @@ mod tests {
 
     #[test]
     fn release_manifest_verifies_managed_hashes_and_detects_tampering() {
-        let temp = tempfile::tempdir().unwrap();
+        let temp = release_prefix();
         let manifest = managed_installation(temp.path());
 
         let healthy = managed_release_check(&manifest);
@@ -1771,7 +1776,7 @@ mod tests {
 
     #[test]
     fn release_manifest_rejects_symlinked_manifest_and_managed_paths() {
-        let temp = tempfile::tempdir().unwrap();
+        let temp = release_prefix();
         let manifest = managed_installation(temp.path());
         let binary = temp.path().join("bin/hardknock");
         let real_binary = temp.path().join("bin/real-hardknock");
@@ -1794,7 +1799,7 @@ mod tests {
 
     #[test]
     fn release_manifest_rejects_group_writable_prefix() {
-        let temp = tempfile::tempdir().unwrap();
+        let temp = release_prefix();
         let manifest = managed_installation(temp.path());
         set_mode(temp.path(), 0o770);
 
@@ -1806,7 +1811,7 @@ mod tests {
 
     #[test]
     fn release_manifest_rejects_group_writable_manifest() {
-        let temp = tempfile::tempdir().unwrap();
+        let temp = release_prefix();
         let manifest = managed_installation(temp.path());
         set_mode(&manifest, 0o620);
 
@@ -1818,7 +1823,7 @@ mod tests {
 
     #[test]
     fn release_manifest_rejects_group_writable_binary() {
-        let temp = tempfile::tempdir().unwrap();
+        let temp = release_prefix();
         let manifest = managed_installation(temp.path());
         let binary = temp.path().join("bin/hardknock");
         set_mode(&binary, 0o720);
@@ -1851,7 +1856,7 @@ mod tests {
 
     #[test]
     fn release_manifest_rejects_incomplete_duplicate_and_misplaced_inventory() {
-        let temp = tempfile::tempdir().unwrap();
+        let temp = release_prefix();
         let manifest = managed_installation(temp.path());
         let original = fs::read_to_string(&manifest).unwrap();
 

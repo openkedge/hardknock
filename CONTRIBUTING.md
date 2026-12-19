@@ -9,7 +9,7 @@ interfaces.
 
 ## Development
 
-Use Linux or macOS, Git, a C compiler for bundled SQLite, and Rust 1.88 or
+Use Linux or macOS, Git, a C compiler for bundled SQLite, and Rust 1.89 or
 newer. `rust-toolchain.toml` pins the release toolchain and its rustfmt and
 Clippy components; `Cargo.lock` pins dependencies.
 

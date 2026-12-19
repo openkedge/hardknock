@@ -678,6 +678,41 @@ fn migration_dry_run_reports_without_creating_or_changing_a_home() {
 }
 
 #[test]
+fn observation_view_upgrade_preserves_nested_arrays_in_existing_rows() {
+    let db = rusqlite::Connection::open_in_memory().unwrap();
+    db.execute_batch(
+        "CREATE TABLE experiences(id TEXT, created_at TEXT, data TEXT);
+         CREATE VIEW development_observations AS SELECT * FROM experiences;",
+    )
+    .unwrap();
+    let original = serde_json::json!({
+        "failure_signatures": [{"signature": "required_check_failed"}],
+        "lesson_applications": [{
+            "lesson_id": "lesson", "lesson_version": 1,
+            "influence": "applied", "verification": "unknown", "delivered": true
+        }]
+    });
+    db.execute(
+        "INSERT INTO experiences VALUES ('test', '2026-01-01', ?1)",
+        [original.to_string()],
+    )
+    .unwrap();
+    db.execute_batch(include_str!("../migrations/031_observation_arrays.sql"))
+        .unwrap();
+    let row: String = db
+        .query_row("SELECT data FROM development_observations", [], |r| {
+            r.get(0)
+        })
+        .unwrap();
+    let observation: serde_json::Value = serde_json::from_str(&row).unwrap();
+    assert_eq!(
+        observation["failure_signatures"],
+        serde_json::json!(["required_check_failed"])
+    );
+    assert_eq!(observation["applications"], original["lesson_applications"]);
+}
+
+#[test]
 fn historical_schema_dry_run_and_upgrade_create_a_recoverable_verified_backup() {
     let fixture = Fixture::new();
     create_historical_home(&fixture.home, LATEST_SCHEMA_VERSION - 1);
@@ -749,7 +784,9 @@ fn representative_historical_schemas_upgrade_with_verified_recovery_points() {
 #[test]
 fn failed_upgrade_leaves_the_original_schema_and_verified_backup_recoverable() {
     let fixture = Fixture::new();
-    create_historical_home(&fixture.home, LATEST_SCHEMA_VERSION - 1);
+    // Schema 30 creates hardknock_nodes. Start just before the injected conflict.
+    let original_schema = 29;
+    create_historical_home(&fixture.home, original_schema);
     let connection = rusqlite::Connection::open(fixture.home.join("hardknock.db")).unwrap();
     connection
         .execute("CREATE TABLE hardknock_nodes(conflict TEXT)", [])
@@ -762,7 +799,7 @@ fn failed_upgrade_leaves_the_original_schema_and_verified_backup_recoverable() {
     assert!(error.to_string().contains("already exists"));
     assert_eq!(
         migration_plan(&fixture.home).unwrap().current_schema,
-        LATEST_SCHEMA_VERSION - 1
+        original_schema
     );
     let backups: Vec<_> = fs::read_dir(fixture.home.join("backups"))
         .unwrap()
@@ -771,7 +808,7 @@ fn failed_upgrade_leaves_the_original_schema_and_verified_backup_recoverable() {
     assert_eq!(backups.len(), 1);
     assert_eq!(
         verify_backup(&backups[0]).unwrap().schema_version,
-        LATEST_SCHEMA_VERSION - 1
+        original_schema
     );
 
     let failed_home = fixture.temp.path().join("failed-upgrade-home");
@@ -782,6 +819,6 @@ fn failed_upgrade_leaves_the_original_schema_and_verified_backup_recoverable() {
     hardknock::storage::restore_backup(&moved_backup, &fixture.home).unwrap();
     assert_eq!(
         migration_plan(&fixture.home).unwrap().current_schema,
-        LATEST_SCHEMA_VERSION - 1
+        original_schema
     );
 }

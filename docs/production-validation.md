@@ -82,8 +82,8 @@ cargo +1.98.1 test --locked --all-targets --all-features \
 Verify the minimum supported compiler separately:
 
 ```bash
-rustc +1.88.0 --version --verbose
-cargo +1.88.0 check --locked --all-targets --all-features
+rustc +1.89.0 --version --verbose
+cargo +1.89.0 check --locked --all-targets --all-features
 ```
 
 Run the deterministic productization checks:

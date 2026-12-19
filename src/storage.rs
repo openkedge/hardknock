@@ -450,7 +450,7 @@ fn create_backup_internal(
         )));
     }
     let staged_database = staging.path().join(DATABASE_FILE);
-    source.backup(MAIN_DB, &staged_database, None)?;
+    source.backup(MAIN_DB, &staged_database, rusqlite::backup::NO_PROGRESS)?;
     normalize_snapshot_database(&staged_database)?;
     set_file_mode(&staged_database)?;
     let database_file = describe_file(staging.path(), &staged_database)?;
@@ -1829,7 +1829,7 @@ fn validate_artifact_reservation_stat(stat: &rustix::fs::Stat, path: &Path) -> R
     if rustix::fs::FileType::from_raw_mode(stat.st_mode) != rustix::fs::FileType::RegularFile
         || stat.st_uid != geteuid().as_raw()
         || stat.st_nlink != 1
-        || u32::from(stat.st_mode) & 0o777 != 0o600
+        || stat.st_mode & 0o777 != 0o600
     {
         return Err(Error::Intervention(format!(
             "Artifact reservation must be an owned private regular file: {}",

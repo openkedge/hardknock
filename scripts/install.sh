@@ -180,10 +180,11 @@ validate_path_chain_no_symlinks() {
         fail "$chain_label must not be a symbolic link: $chain_path"
 }
 
+# Locale collation can include uppercase letters in [a-f]. Match ASCII bytes explicitly.
 is_sha256() {
     [ "${#1}" -eq 64 ] || return 1
     case "$1" in
-        *[!0-9A-Fa-f]*) return 1 ;;
+        *[!0123456789ABCDEFabcdef]*) return 1 ;;
     esac
     return 0
 }
@@ -191,21 +192,21 @@ is_sha256() {
 is_git_commit_oid() {
     [ "${#1}" -eq 40 ] || return 1
     case "$1" in
-        *[!0-9A-Fa-f]*) return 1 ;;
+        *[!0123456789ABCDEFabcdef]*) return 1 ;;
     esac
 }
 
 is_lower_git_oid() {
     [ "${#1}" -eq 40 ] || return 1
     case "$1" in
-        *[!0-9a-f]*) return 1 ;;
+        *[!0123456789abcdef]*) return 1 ;;
     esac
 }
 
 is_lower_sha256() {
     [ "${#1}" -eq 64 ] || return 1
     case "$1" in
-        *[!0-9a-f]*) return 1 ;;
+        *[!0123456789abcdef]*) return 1 ;;
     esac
 }
 

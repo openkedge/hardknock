@@ -612,7 +612,9 @@ create_fake_gh() {
 #!/bin/sh
 set -eu
 
-log=${HARDKNOCK_TEST_GH_LOG:?}
+# The installer caps each gh process's file size. Keep individual logs inside
+# that cap even when all the argument lists together exceed it.
+log=${HARDKNOCK_TEST_GH_LOG:?}.$$
 state=${HARDKNOCK_TEST_GH_STATE:?}
 repository=openkedge/hardknock
 workflow=openkedge/hardknock/.github/workflows/release.yml
@@ -1127,6 +1129,7 @@ run_installer_without_shell() {
 
 run_installer_with_fake_curl() {
     fake_curl_version=$1
+    installer_status=0
     shift
     fake_archive_path=$CASE_REPOSITORY/v$fake_curl_version/hardknock-$fake_curl_version-$TARGET.tar.gz
     fake_archive_digest=$(sha256_file "$fake_archive_path")
@@ -1155,7 +1158,13 @@ run_installer_with_fake_curl() {
         HARDKNOCK_TEST_ARCHIVE_DIGEST=$fake_archive_digest \
         HARDKNOCK_INSTALL_PROVENANCE_TIMEOUT_SECONDS=${CASE_PROVENANCE_TIMEOUT_SECONDS:-120} \
         HARDKNOCK_INSTALL_CANDIDATE_TIMEOUT_SECONDS=${CASE_CANDIDATE_TIMEOUT_SECONDS:-30} \
-        "$INSTALL_SHELL" "$INSTALLER" "$@"
+        "$INSTALL_SHELL" "$INSTALLER" "$@" || installer_status=$?
+    for invocation in "$CASE_ROOT"/gh-arguments.*; do
+        [ -f "$invocation" ] || continue
+        cat "$invocation" >>"$CASE_ROOT/gh-arguments"
+        rm -f "$invocation"
+    done
+    return "$installer_status"
 }
 
 expect_official_provenance_failure() {
@@ -2302,7 +2311,7 @@ run_installer_with_fake_curl 3.1.7 \
     --dry-run \
     --json \
     >"$CASE_ROOT/output" 2>"$CASE_ROOT/error" ||
-    fail_test "official provenance verification failed"
+    fail_test "official provenance verification failed: $(cat "$CASE_ROOT/error")"
 assert_contains "$CASE_ROOT/output" '"status":"verified"'
 assert_contains "$CASE_ROOT/output" '"verified":true'
 assert_contains "$CASE_ROOT/output" '"policy":"official-required"'

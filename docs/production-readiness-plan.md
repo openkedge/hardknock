@@ -259,7 +259,7 @@ Primary files:
 
 Acceptance criteria:
 
-- [ ] Doctor reports schema 30 for the current database and reads the value from
+- [ ] Doctor reports the current database schema and reads the value from
       the shared schema registry.
 - [ ] Backup/restore round trips preserve database integrity and referenced
       artifacts.

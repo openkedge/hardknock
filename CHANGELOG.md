@@ -8,7 +8,7 @@ under `docs/` remain the detailed evidence record for pre-release development.
 ### Added
 
 - Production-readiness plan, implementation milestones, and release gates.
-- Pinned Rust 1.88 minimum support and Rust 1.98.1 release builds.
+- Pinned Rust 1.89 minimum support and Rust 1.98.1 release builds.
 - Linux and macOS CI with repeated serial tests, package/install checks, and
   dependency policy enforcement.
 - Four-platform tag builds with byte-reproducibility checks, deterministic
@@ -26,6 +26,9 @@ under `docs/` remain the detailed evidence record for pre-release development.
 
 ### Changed
 
+- Schema 31 rebuilds the development observations view to preserve nested
+  arrays with the updated bundled SQLite. Existing installations create a
+  verified backup before migration.
 - V0.23+ feature development is frozen while the existing V0.22 checkpoint is
   productized for a scoped single-user and CI 1.0 boundary.
 - Package and runtime version metadata now identify the V0.22 development

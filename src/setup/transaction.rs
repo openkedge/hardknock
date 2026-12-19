@@ -343,7 +343,11 @@ fn same_stat_identity(left: &Stat, right: &Stat) -> bool {
 }
 
 fn metadata_matches_stat(metadata: &std::fs::Metadata, stat: &Stat) -> bool {
-    metadata.dev() == stat.st_dev as u64 && metadata.ino() == stat.st_ino
+    let device = stat.st_dev;
+    // Darwin uses a signed dev_t, while MetadataExt exposes u64 on both platforms.
+    #[cfg(target_vendor = "apple")]
+    let device = device as u64;
+    metadata.dev() == device && metadata.ino() == stat.st_ino
 }
 
 struct BoundDirectory {

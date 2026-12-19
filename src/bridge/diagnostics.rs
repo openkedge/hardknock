@@ -59,8 +59,8 @@ fn same_file(left: &Stat, right: &Stat) -> bool {
     left.st_dev == right.st_dev && left.st_ino == right.st_ino
 }
 
-fn permission_bits(stat: &Stat) -> u32 {
-    u32::from(stat.st_mode) & 0o7777
+fn permission_bits(stat: &Stat) -> rustix::fs::RawMode {
+    stat.st_mode & 0o7777
 }
 
 fn validate_regular_stat(stat: &Stat, path: &Path) -> Result<()> {

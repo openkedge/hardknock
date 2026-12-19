@@ -639,7 +639,7 @@ fn try_bridge_quiescence(home: &Path) -> Result<Option<BridgeQuiescenceGuard>> {
         || opened_run.st_dev != named_run.st_dev
         || opened_run.st_ino != named_run.st_ino
         || opened_run.st_uid != geteuid().as_raw()
-        || opened_run.st_mode as u32 & 0o777 != 0o700
+        || opened_run.st_mode & 0o777 != 0o700
     {
         return Err(invalid(
             "Bridge runtime directory changed while waiting for shutdown",
@@ -651,7 +651,7 @@ fn try_bridge_quiescence(home: &Path) -> Result<Option<BridgeQuiescenceGuard>> {
             if FileType::from_raw_mode(observed.st_mode) != FileType::RegularFile
                 || observed.st_uid != geteuid().as_raw()
                 || observed.st_nlink != 1
-                || observed.st_mode as u32 & 0o777 != 0o600
+                || observed.st_mode & 0o777 != 0o600
             {
                 return Err(invalid(
                     "Bridge runtime lock is unsafe while waiting for shutdown",
@@ -715,7 +715,7 @@ fn try_bridge_quiescence(home: &Path) -> Result<Option<BridgeQuiescenceGuard>> {
         || opened_lock.st_ino != named_lock.st_ino
         || opened_lock.st_uid != geteuid().as_raw()
         || opened_lock.st_nlink != 1
-        || opened_lock.st_mode as u32 & 0o777 != 0o600
+        || opened_lock.st_mode & 0o777 != 0o600
     {
         return Err(invalid(
             "Bridge runtime lock changed after shutdown quiescence",
