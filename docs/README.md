@@ -4,6 +4,9 @@ Start with the [root README](../README.md) for a runnable example and current st
 
 ## Start and understand
 
+- [Quiet learning and onboarding](quiet-learning.md) covers connection, checks and review.
+- [Learning episodes](learning-episodes.md) and [structural retrieval](structural-retrieval.md) describe evidence and matching.
+
 - [Learn from a correction](learning-quickstart.md) and [review product readiness](productization.md).
 - [KedgeFlow proposal handoff](kedgeflow.md) covers unsigned, offline effect mapping.
 

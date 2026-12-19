@@ -7,11 +7,37 @@
 repository as controls. Both ignore `--home` and `--repo`.
 
 From a clean committed project, `hardknock init` initializes the private
-ledger and shows its counts. `connect` aliases `setup`, `lessons` aliases
+ledger and shows host detection, suggested checks and measured counts. `connect` aliases `setup`, `lessons` aliases
 `lesson`, and `lessons explain` aliases `lesson show`.
 See the [correction walkthrough](learning-quickstart.md) for
 `lessons review`, `lessons export` and KedgeSpec output. See
 [KedgeFlow](kedgeflow.md) for `effect kedgeflow`.
+
+## Quiet learning
+
+```text
+hardknock connections
+hardknock disconnect [--dry-run]
+hardknock learning mode off|observe|suggest|verified
+hardknock learning verify --check CHECK [--check CHECK]... [--approve DIGEST]
+hardknock learning revoke
+hardknock learning inbox
+hardknock learning dismiss|suppress|restore LESSON
+hardknock learning snooze LESSON [--days DAYS]
+hardknock episodes list|candidates
+hardknock episodes explain EPISODE
+hardknock lessons search --target FILE
+hardknock lessons bind LESSON --repository NAME [--target FILE --template FILE] [--component DIR] [--tool NAME=VERSION]
+hardknock lessons unbind LESSON
+hardknock experiment plan --lesson LESSON
+hardknock experiment run --lesson LESSON [--approve DIGEST]
+```
+
+See [quiet learning](quiet-learning.md) for consent and review, [learning
+episodes](learning-episodes.md) for episode classifications and [structural
+retrieval](structural-retrieval.md) for private mappings. A verification
+digest approves future checks in the live checkout. A trial digest matches
+the exact reviewed comparison requested by the user. The two are independent.
 
 ## Installation and lifecycle
 

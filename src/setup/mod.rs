@@ -203,6 +203,38 @@ fn detect_executable(name: &str) -> ToolDetection {
     }
 }
 
+/// Inspect only private receipts, hook files and PATH. Do not probe host executables.
+pub fn connections(home: &Path) -> Result<Value> {
+    let manifest = read_setup_manifest(home)?;
+    let active = std::env::current_exe()?;
+    let mut agents = Vec::new();
+    for agent in ["claude", "codex", "hermes", "openclaw"] {
+        let path = install::find_executable(agent);
+        let selected = manifest
+            .as_ref()
+            .is_some_and(|m| m.agents.iter().any(|s| s == agent));
+        let installed = install::installed(agent, home);
+        let managed = selected || (installed && agent != "codex");
+        let state = if !managed {
+            "disconnected"
+        } else if path.is_none() {
+            "missing executable"
+        } else if !installed {
+            "repair required"
+        } else if manifest.as_ref().is_some_and(|m| m.executable != active) {
+            "binary changed, run repair"
+        } else if agent == "codex" {
+            "runner configured"
+        } else {
+            "adapter installed"
+        };
+        agents.push(json!({"agent":agent,"managed":managed,"available":path.is_some(),"executable":path,"state":state}));
+    }
+    Ok(
+        json!({"agents":agents,"binary":active,"managed_binary":manifest.as_ref().map(|m|&m.executable),"recovery_pending":path_exists_without_following(&transaction::recovery_path(home)?)?,"live_compatibility":"not probed"}),
+    )
+}
+
 fn detect_host(service: &ServicePlan) -> HostDetection {
     HostDetection {
         operating_system: std::env::consts::OS.into(),
@@ -315,7 +347,6 @@ fn read_setup_manifest_with_bytes_and_hook(
     Ok(Some((manifest, bytes)))
 }
 
-#[cfg(test)]
 fn read_setup_manifest(home: &Path) -> Result<Option<SetupManifest>> {
     Ok(read_setup_manifest_with_bytes(home)?.map(|(manifest, _)| manifest))
 }
@@ -372,6 +403,12 @@ fn prior_or_detected_agents(
         return Ok(Vec::new());
     }
     let mut selected = BTreeSet::new();
+    // Connecting a second host must preserve the ownership record for disconnect.
+    if operation == Operation::Setup
+        && let Some(prior) = prior
+    {
+        selected.extend(prior.agents.iter().cloned());
+    }
     if requested == [SetupAgent::Auto] {
         if matches!(operation, Operation::Upgrade | Operation::Repair)
             && let Some(prior) = prior

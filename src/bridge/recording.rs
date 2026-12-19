@@ -162,11 +162,12 @@ pub fn record(
     }
     let actions = &session.actions[run.action_start..run.action_end];
     let actions_json = serde_json::to_string(actions)?;
-    let evaluator_checks = config
-        .evaluators
-        .get(&session.cwd.to_string_lossy().to_string())
-        .cloned()
-        .unwrap_or_default();
+    let learning = store.learning_mode()?;
+    let evaluator_checks = if learning == crate::store::LearningMode::Off {
+        vec![]
+    } else {
+        store.verifier(&session.cwd, config)?.1
+    };
     let evaluator_count = evaluator_checks.len() as u64;
     let evaluator_bytes = evaluator_count.saturating_mul(2).saturating_mul(
         MAX_CAPTURE_BYTES_PER_STREAM.saturating_add(SANITIZED_COPY_RESERVATION_BYTES),
@@ -336,6 +337,14 @@ pub fn record(
     }
     let mut relations = Vec::new();
     for retrieved in &session.delivered {
+        if learning != crate::store::LearningMode::Verified
+            && matches!(
+                retrieved.lesson.trigger,
+                Some(crate::reflection::correction::Trigger::Correction { .. })
+            )
+        {
+            continue;
+        }
         let lesson = &retrieved.lesson;
         let observed = lesson.prefer.as_ref().is_some_and(|prefer| {
             actions.iter().any(|a| {

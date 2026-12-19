@@ -1822,3 +1822,63 @@ fn episode_evaluator_mutation_is_not_attributed_to_the_adapter() {
         "evaluator_mutation"
     );
 }
+
+#[test]
+fn quiet_verification_is_explicit_revocable_and_invalidated_by_marker_changes() {
+    let f = Fixture::new();
+    fs::write(f.repo.join("Makefile"), "test:\n\t@true\n").unwrap();
+    support::git(&f.repo, &["add", "."]);
+    support::git(&f.repo, &["commit", "-m", "verification"]);
+    let check = "echo ran > ignored.txt && test -f tracked.txt";
+    let preview = f.cli(&["learning", "verify", "--check", check], 0);
+    let runtime = Runtime::new(&f.home);
+    let run = |key: &str| {
+        let session = start(runtime.b(), &f, "native", key);
+        let ticket = finish(runtime.b(), &session);
+        runtime.b().flush().unwrap();
+        Store::open(&f.home)
+            .unwrap()
+            .experience(&ticket["experience_id"].as_str().unwrap().parse().unwrap())
+            .unwrap()
+            .outcome
+    };
+    assert_eq!(run("no-consent"), Outcome::Inconclusive);
+    let approve = || {
+        f.cli(
+            &[
+                "learning",
+                "verify",
+                "--check",
+                check,
+                "--approve",
+                preview["result"]["approval_digest"].as_str().unwrap(),
+            ],
+            0,
+        )
+    };
+    approve();
+    f.cli(&["learning", "mode", "off"], 0);
+    assert_eq!(run("disabled"), Outcome::Inconclusive);
+    assert!(!f.repo.join("ignored.txt").exists());
+    assert_eq!(f.cli(&["status"], 0)["counts"]["learning"]["episodes"], 1);
+    f.cli(&["learning", "mode", "observe"], 0);
+    assert_eq!(run("checked"), Outcome::Success);
+    assert_eq!(
+        fs::read_to_string(f.repo.join("ignored.txt")).unwrap(),
+        "ran\n"
+    );
+    fs::remove_file(f.repo.join("ignored.txt")).unwrap();
+    f.cli(&["learning", "revoke"], 0);
+    assert_eq!(run("revoked"), Outcome::Inconclusive);
+    approve();
+    fs::write(f.repo.join("Makefile"), "test:\n\t@false\n").unwrap();
+    assert_eq!(run("changed"), Outcome::Inconclusive);
+    assert!(!f.repo.join("ignored.txt").exists());
+    assert!(
+        Store::open(&f.home)
+            .unwrap()
+            .all_lessons()
+            .unwrap()
+            .is_empty()
+    );
+}

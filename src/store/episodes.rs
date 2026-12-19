@@ -69,7 +69,7 @@ impl Store {
             replay_available: false,
             provenance: "bridge_actions_and_local_evaluator_v1".into(),
         };
-        if episode.reason.is_none() {
+        if episode.reason.is_none() && self.learning_mode()?.discovers() {
             if exp.outcome == Outcome::Failure {
                 episode.reason = Some(Reason::AwaitingCorrection);
             } else {
@@ -77,7 +77,8 @@ impl Store {
                     self.attribute_correction(tx, session, exp, &point, &mut episode)?;
             }
         }
-        if episode.classification == Classification::Observed
+        if episode.reason.is_some()
+            && episode.classification == Classification::Observed
             && !matches!(
                 episode.reason,
                 Some(Reason::AwaitingCorrection | Reason::MissingFailure | Reason::MissingCheck)

@@ -41,14 +41,20 @@ pub struct RuntimeEvaluationRequest<'a> {
 
 impl ExperienceHotCache {
     pub fn load(store: &Store) -> Result<Self> {
+        let deliver = store.learning_mode()? == crate::store::LearningMode::Verified;
         let mut lessons: Vec<_> = store
             .all_lessons()?
             .into_iter()
             .filter(|l| {
-                matches!(
-                    l.status,
-                    LessonStatus::CounterfactuallySupported | LessonStatus::Validated
-                )
+                (deliver
+                    || !matches!(
+                        l.trigger,
+                        Some(crate::reflection::correction::Trigger::Correction { .. })
+                    ))
+                    && matches!(
+                        l.status,
+                        LessonStatus::CounterfactuallySupported | LessonStatus::Validated
+                    )
             })
             .collect();
         let mut reflexes = store.reflexes()?;

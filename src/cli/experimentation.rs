@@ -352,7 +352,7 @@ pub fn handles(command: &Commands) -> bool {
             | Commands::Reality {
                 command: RealityCommand::Tree | RealityCommand::Export { .. }
             }
-    ) || matches!(command,Commands::Experiment { command } if !matches!(command,ExperimentCommand::Run { .. }))
+    ) || matches!(command,Commands::Experiment { command } if !matches!(command,ExperimentCommand::Run { .. }|ExperimentCommand::Plan{..}))
 }
 
 pub async fn execute(

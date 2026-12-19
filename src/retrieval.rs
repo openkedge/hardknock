@@ -274,7 +274,21 @@ impl LessonRetriever for DeterministicRetriever<'_> {
             .store
             .local_evidence(&lessons, Some(&context.repository.path))?;
         let bases = self.store.lesson_freshness_bases(&lessons)?;
+        let deliver = self.store.learning_mode()? == crate::store::LearningMode::Verified;
         for lesson in lessons {
+            if !deliver
+                && !self.options.include_candidates
+                && matches!(
+                    lesson.trigger,
+                    Some(crate::reflection::correction::Trigger::Correction { .. })
+                )
+            {
+                report.excluded.push(RejectedLesson {
+                    lesson_id: lesson.id,
+                    reason: "Learning mode excludes correction advice".into(),
+                });
+                continue;
+            }
             let activation = if self
                 .store
                 .causal_artifact_quarantined(&lesson.id.to_string())?

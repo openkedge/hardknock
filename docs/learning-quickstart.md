@@ -28,7 +28,10 @@ the source check before authorizing their replay.
 ```bash
 id='lesson-REPLACE-WITH-ID'
 hardknock lessons explain "$id"
-hardknock experiment run --lesson "$id"
+hardknock experiment plan --lesson "$id"
+# Inspect the complete plan and copy its approval_digest.
+approval='REPLACE-WITH-APPROVAL-DIGEST'
+hardknock experiment run --lesson "$id" --approve "$approval"
 hardknock lessons search --action make
 hardknock lessons search --action 'make clean'
 ```
@@ -37,6 +40,9 @@ Only the first search should recommend the build target. A check failure in
 the baseline and a pass in the alternative support the lesson. A reversed
 result contradicts it. A tie stays inconclusive. Revalidate with
 `hardknock lessons test "$id" --check 'grep -qx ready result'` after changes.
+
+For automatic Bridge observations, follow the [quiet learning guide](quiet-learning.md)
+to approve a local verifier, review candidates or suppress a recurring pattern.
 
 ## How discovery works
 

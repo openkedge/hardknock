@@ -4570,7 +4570,7 @@ fn tombstone_recovery_directory(recovery_path: &Path, transaction_id: &str) -> R
     Ok(())
 }
 
-fn recovery_path(home: &Path) -> Result<PathBuf> {
+pub(super) fn recovery_path(home: &Path) -> Result<PathBuf> {
     if !home.is_absolute() {
         return Err(invalid(
             "Hardknock home must be absolute for setup recovery",

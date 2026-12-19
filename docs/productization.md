@@ -1,7 +1,7 @@
 # Developer learning plan
 
 This sequence tracks product readiness separately from the research milestones.
-M9 and M10 build on 9079dc2. Preserve the Rust ledger, paired trials, activation
+M9 through M11 build on 9079dc2. Preserve the Rust ledger, paired trials, activation
 controls, and effect lifecycle. Keep private data in HARDKNOCK_HOME.
 
 | Priority | Step | Acceptance test |
@@ -17,6 +17,7 @@ controls, and effect lifecycle. Keep private data in HARDKNOCK_HOME.
 | P1 | M8 • transfer | Compare a fresh consumer with a stateless run and an unrelated negative control, then repeat with real hosts. Report failures and false positives as well as successes. |
 | P0 | M9 • learning episodes | Segment independently checked Bridge attempts, inspect abstentions and compare replay arms in three repository layouts. |
 | P0 | M10 • structural retrieval | Require explicit checkout review, bounded advice and zero hard-scope activations on the local negative controls. |
+| P0 | M11 • quiet learning | Connect a managed host, approve trusted verification, consolidate review items and reverse setup without losing evidence. |
 
 Release gates use the [existing runbook](release-candidate-runbook.md) and
 [production validation](production-validation.md). Passing a local fixture
@@ -58,5 +59,9 @@ does not qualify a live host, confer execution authority, or publish a release.
   labeled suite covers 29 cases with zero hard-scope violations. Explicit
   local bindings cover reviewed clones, worktrees and byte-preserving
   renames. General generators, live cross-agent benefit and automatic team
-  import remain unqualified. M11 through M13 cover onboarding, team
-  consumption and comparative live-agent qualification.
+  import remain unqualified.
+- **M11.** [Quiet learning](quiet-learning.md) adds private modes, check
+  approvals, grouped review and trial previews. A temporary home and
+  simulated Claude executable exercise the two-command connection path.
+  Host compatibility, additional team consumption and comparative live
+  qualification remain separate work.

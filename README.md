@@ -2,9 +2,9 @@
 
 **Stop AI agents from repeating the same mistakes.**
 
-Hardknock helps coding agents learn from checked failures and corrections.
-It tests candidate lessons in disposable Git worktrees and brings relevant
-advice into later sessions. Evidence stays local by default.
+Hardknock learns from a failed attempt, a correction and an independent
+check. After a controlled comparison supports the correction, another
+session can receive the lesson before repeating the mistake.
 
 <p align="center">
   <img src="hardknock-murph.png" alt="Murph, the Hardknock axolotl, holding a wrench and an experiment checklist" width="200">
@@ -12,58 +12,64 @@ advice into later sessions. Evidence stays local by default.
 
 ## Try it
 
-From this checkout, run the offline demo with Rust, a C compiler and Git
-on Linux or macOS. The first build downloads dependencies.
+Build from this checkout on Linux or macOS with Git, Rust 1.89 or later,
+Cargo and a C compiler. The first build downloads dependencies.
 
-```bash
-cargo run --locked -- demo
+```sh
+cargo install --locked --path .
+hardknock demo
 ```
 
-The demo uses simulated agents, a temporary repository and a private ledger.
-It runs real shell commands and checks, reopens the ledger for a fresh
-consumer, and deletes the temporary project. No agent account is needed.
-
-```text
-$ hardknock demo
-Offline demo • disposable Git repository and simulated agents
-Agent A    Regeneration overwrote the edit to generated/client.py. Check failed.
-           Edited templates/client.j2. Check passed.
-Hardknock  Replayed both edits from the same commit. Verified the correction.
-Agent B    Retrieved the lesson in a fresh session. Edited the template. Check passed.
-Agent C    No lesson matched other.py.
-Repeat failure avoided. Temporary data removed.
-```
+The offline demo creates a disposable project and uses simulated agents.
+One edits `generated/client.py`. Regeneration overwrites the edit. A second
+attempt edits `templates/client.j2` and passes the check. Hardknock repeats
+both approaches from the same commit. A fresh session gets the template
+advice for the client and no advice for `other.py`. No model account is needed.
 
 ## Start in your repository
 
-Install from this checkout with `cargo install --locked --path .`. Then, in a
-clean, committed project, preview the setup for your agent.
+In a clean Git checkout with at least one commit, choose your installed host.
 
-```bash
+```sh
 hardknock init
-hardknock connect --agent claude --dry-run  # or --agent codex
-hardknock status
-hardknock lessons list
-hardknock doctor
+hardknock connect --agent claude
 ```
 
-Remove `--dry-run` to apply managed setup. Claude uses hooks. Codex uses
-the Hardknock App Server runner. [Integration instructions](docs/integrations.md)
-cover the host-specific steps and current compatibility limits.
+For Codex, use `hardknock connect --agent codex` as the second command.
+Claude uses managed hooks. Codex uses the App Server runner for tasks
+launched with `hardknock integrate codex run 'TASK'`. Connection does
+not intercept other Codex sessions. Add `--dry-run` to preview setup.
 
-**What can it learn today?** With independent checks, Hardknock can detect
-three kinds of corrections between comparable attempts. It recognizes
-specific generated-file edits, pnpm workspace installs and Makefile builds.
-A candidate stays private and out of advice until a controlled experiment
-supports it. A reported success alone never establishes an outcome.
-Inspect [multi-step learning episodes](docs/learning-episodes.md) with
-`hardknock episodes list`. Use [structural retrieval](docs/structural-retrieval.md)
-to review a correction for another checkout or a renamed output.
+Initialization suggests checks. Review the project and explicitly approve
+a trusted check before relying on independent verification. For a Rust
+project, preview it with `hardknock learning verify --check 'cargo test'`.
+Without checks, an agent's success report remains unverified.
 
-[Try a real correction and review a team lesson](docs/learning-quickstart.md)
-or [compare upgrade strategies](docs/agent-experiments.md) with
-`scripts/demo.sh`. The [productization plan](docs/productization.md) tracks
-release and live-agent qualification.
+## A real correction
+
+Suppose a project's default Make target writes a draft. Only `make build`
+produces the result required by the check. After both attempts, inspect the
+candidate with `hardknock learning inbox`. Review the paired trial plan
+before authorizing it. A supported lesson can help on the next `make`
+proposal. It does not apply to `make clean`.
+[Run the example](docs/learning-quickstart.md) or
+[review the setup and consent steps](docs/quiet-learning.md).
+
+**Alongside AGENTS.md.** Keep enduring project instructions in Git.
+Hardknock records which alternatives passed a particular check and where
+those results apply. A lesson cannot override a mandatory rule or authorize
+a new action.
+
+**Local by default.** Sessions, checks and review choices stay in the
+private home outside the checkout. Inspect them with `hardknock status`
+and `hardknock connections`. Use `hardknock learning mode off` to disable
+correction learning or `hardknock disconnect` to remove managed integration
+and keep the ledger.
+
+**Limits.** Worktrees share host resources. Only run trusted code. Live
+cross-host transfer remains unqualified. See the [integration guide](docs/integrations.md),
+[learning episodes](docs/learning-episodes.md), [structural retrieval](docs/structural-retrieval.md)
+and [productization plan](docs/productization.md).
 
 ## What it covers
 
@@ -108,14 +114,11 @@ Release operators use the [production validation
 contract](docs/production-validation.md) and [release-candidate
 runbook](docs/release-candidate-runbook.md).
 
-## Install a published release
+## Release verification reference
 
-Binary releases are not yet published; build from source with [the trial above](#try-it) in the meantime. When a release exists, the standalone `install-hardknock` bootstrap installs Hardknock without Rust. Always verify the bootstrap before executing it.
-
-
-Each release publishes a standalone `install-hardknock` bootstrap that does
-not require Rust. GitHub CLI 2.97.0 or newer is required for the official
-download. Verify the bootstrap before executing it:
+Binary releases are pending. Use the [source installation](#try-it).
+The following procedure is for release operators once a signed release
+exists. It requires GitHub CLI 2.97.0 or newer.
 
 ```bash
 set -euo pipefail

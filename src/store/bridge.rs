@@ -193,7 +193,9 @@ impl Store {
             .as_str()
             .map(str::to_owned);
         self.save_bridge_run(session, &run)?;
-        self.insert_episode(&tx, session, experience, checkpoint)?;
+        if self.learning_mode()? != super::LearningMode::Off {
+            self.insert_episode(&tx, session, experience, checkpoint)?;
+        }
         tx.commit()?;
         Ok(())
     }

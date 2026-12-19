@@ -317,6 +317,69 @@ impl ExperimentEngine<'_> {
         target: Option<(StateRef, EvaluationSpec, String)>,
         cancel: &Cancellation,
     ) -> Result<Experiment> {
+        self.run_plan(lesson_id, target, None, cancel).await
+    }
+
+    fn approval(&self, lesson: &Lesson, plan: &CounterfactualPlan) -> Result<serde_json::Value> {
+        let root = &plan.starting_state.repo_path;
+        let state = crate::dojo::capture_state(root)?;
+        if state != plan.starting_state {
+            return Err(Error::Intervention("Checkout changed since the original observation. Revalidate the lesson at the current snapshot.".into()));
+        }
+        let config = crate::bridge::config::Config::load(&self.store.home)?;
+        let (verifier, checks) = self.store.verifier(root, &config.bridge)?;
+        if verifier == "stale" {
+            return Err(Error::Intervention(
+                "Verifier approval is stale. Review the project checks first.".into(),
+            ));
+        }
+        let current = EnvironmentContext::capture(root, EnvironmentMode::Controlled)?;
+        if current.fingerprint != plan.environment_fingerprint {
+            return Err(Error::Intervention("Trial environment changed".into()));
+        }
+        // Generated trial IDs identify executions, not the reviewed operation.
+        let trials:Vec<_>=plan.trials.iter().map(|spec|serde_json::json!({
+            "name":spec.name,"command":spec.command,"mutations":spec.mutations,"evaluation":spec.evaluation
+        })).collect();
+        let review = serde_json::json!({
+            "schema":"hardknock.trial-plan/v1","lesson":lesson.id,"revision":lesson.version,"snapshot":state,
+            "trials":trials,"timeout_per_command_seconds":plan.timeout_secs,"controlled_environment":current.fingerprint,
+            "commands_including_checks":plan.trials.iter().map(|t|1+t.evaluation.checks.len()).sum::<usize>(),
+            "max_realities":trials.len(),"external_reconstruction":plan.external_reconstruction,
+            "capabilities":crate::capability::RealityProviderCapabilities::git_worktree(),
+            "verification":{"source":verifier,"checks":checks,"timeout_seconds":config.bridge.evaluator_timeout_secs},
+            "version":env!("CARGO_PKG_VERSION"),
+            "warning":"Review commands and checks. Worktrees share host resources. No effect authorization is granted."
+        });
+        let digest = blake3::hash(&serde_json::to_vec(&review)?)
+            .to_hex()
+            .to_string();
+        Ok(serde_json::json!({"plan":review,"approval_digest":digest}))
+    }
+
+    pub fn preview(&self, id: &LessonId) -> Result<serde_json::Value> {
+        let lesson = self.store.lesson(id)?;
+        let source = self.store.experience(&lesson.source_experience)?;
+        let plan = CounterfactualPlan::from_lesson(&source, &lesson)?;
+        self.approval(&lesson, &plan)
+    }
+
+    pub async fn execute_reviewed(
+        &self,
+        id: &LessonId,
+        approval: Option<&str>,
+        cancel: &Cancellation,
+    ) -> Result<Experiment> {
+        self.run_plan(id, None, approval, cancel).await
+    }
+
+    async fn run_plan(
+        &self,
+        lesson_id: &LessonId,
+        target: Option<(StateRef, EvaluationSpec, String)>,
+        approval: Option<&str>,
+        cancel: &Cancellation,
+    ) -> Result<Experiment> {
         let lesson = self.store.lesson(lesson_id)?;
         let source = self.store.experience(&lesson.source_experience)?;
         let plan = if let Some((state, evaluation, goal)) = target {
@@ -341,6 +404,13 @@ impl ExperimentEngine<'_> {
         )?;
         if current.fingerprint != plan.environment_fingerprint {
             return Err(Error::Intervention("Counterfactual experiment cannot guarantee equivalent starting state: relevant environment fingerprint changed.".into()));
+        }
+        if let Some(token) = approval
+            && self.approval(&lesson, &plan)?["approval_digest"].as_str() != Some(token)
+        {
+            return Err(Error::Intervention(
+                "Trial approval changed. Inspect the current plan before execution.".into(),
+            ));
         }
         let mut experiment = Experiment {
             id: ExperimentId::new(),

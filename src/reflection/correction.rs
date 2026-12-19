@@ -212,7 +212,8 @@ impl ReflectionProvider for CorrectionReflection<'_> {
 }
 
 pub(crate) fn discover(store: &Store, corrected: &Experience) -> Result<Option<Lesson>> {
-    if corrected.outcome != Outcome::Success
+    if !store.learning_mode()?.discovers()
+        || corrected.outcome != Outcome::Success
         || command(corrected).is_none()
         || store.has_episode_lesson(&corrected.id)?
     {

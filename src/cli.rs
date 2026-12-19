@@ -25,6 +25,7 @@ mod federation;
 mod guard_candidate;
 pub mod integrations;
 mod knowledge;
+pub mod learning;
 pub(crate) mod maintenance;
 pub mod mcp;
 mod plan;
@@ -112,6 +113,18 @@ pub enum Commands {
     /// Initialize the private ledger outside the project.
     #[command(display_order = 1)]
     Init,
+    /// Configure quiet learning, review candidates and approve local checks.
+    Learning {
+        #[command(subcommand)]
+        command: learning::LearningCommand,
+    },
+    /// Inspect adapter installation and binary paths without changing state.
+    Connections,
+    /// Remove all managed adapters and service integration, preserving evidence.
+    Disconnect {
+        #[arg(long)]
+        dry_run: bool,
+    },
     /// Verify a generated-file correction and transfer it to a fresh offline session.
     #[command(display_order = 2)]
     Demo,
@@ -648,6 +661,11 @@ pub enum LessonCommand {
 
 #[derive(Debug, Subcommand)]
 pub enum ExperimentCommand {
+    /// Inspect the exact paired trial operations and approval digest without running them.
+    Plan {
+        #[arg(long)]
+        lesson: LessonId,
+    },
     List {
         #[arg(long)]
         agent: Option<String>,
@@ -658,6 +676,9 @@ pub enum ExperimentCommand {
     Run {
         #[arg(long)]
         lesson: LessonId,
+        /// Require a match against the digest from experiment plan.
+        #[arg(long)]
+        approve: Option<String>,
     },
     Replay {
         id: ExperimentId,
@@ -1023,6 +1044,14 @@ impl Response {
             }
             Self::Effects { result } => effects::print(result, &mut stdout)?,
             Self::Federation { result } => federation::print(result, &mut stdout)?,
+            Self::Maintenance { result }
+                if matches!(
+                    cli.command,
+                    Commands::Setup(_) | Commands::Disconnect { .. }
+                ) && result["dry_run"] == false =>
+            {
+                learning::print_connection(result, &mut stdout)?;
+            }
             Self::Maintenance { result } => {
                 serde_json::to_writer_pretty(&mut stdout, result)?;
                 writeln!(stdout)?;
@@ -1275,8 +1304,7 @@ impl Response {
                 }
             }
             Self::Status { counts } => {
-                serde_json::to_writer_pretty(&mut stdout, counts)?;
-                writeln!(stdout)?;
+                learning::print_status(counts, &mut stdout)?;
             }
             Self::Lessons { lessons } => {
                 for l in lessons {
@@ -1559,6 +1587,11 @@ pub async fn execute(cli: &Cli, cancel: &Cancellation) -> Result<Response> {
         });
     }
     let home = resolve_home(&raw_home)?;
+    if matches!(cli.command, Commands::Connections) {
+        return Ok(Response::Maintenance {
+            result: crate::setup::connections(&home)?,
+        });
+    }
     if let Commands::Backup { destination } = &cli.command {
         return Ok(Response::Maintenance {
             result: maintenance::backup(&home, destination)?,
@@ -1591,7 +1624,11 @@ pub async fn execute(cli: &Cli, cancel: &Cancellation) -> Result<Response> {
     }
     if matches!(
         cli.command,
-        Commands::Setup(_) | Commands::Upgrade(_) | Commands::Repair(_) | Commands::Uninstall(_)
+        Commands::Setup(_)
+            | Commands::Upgrade(_)
+            | Commands::Repair(_)
+            | Commands::Uninstall(_)
+            | Commands::Disconnect { .. }
     ) {
         let user_home = env::var_os("HOME")
             .map(PathBuf::from)
@@ -1626,6 +1663,19 @@ pub async fn execute(cli: &Cli, cancel: &Cancellation) -> Result<Response> {
                     &user_home,
                     &executable,
                     args,
+                )
+                .await?
+            }
+            Commands::Disconnect { dry_run } => {
+                crate::setup::uninstall(
+                    &home,
+                    &user_home,
+                    &executable,
+                    &setup::UninstallArgs {
+                        dry_run: *dry_run,
+                        remove_data: false,
+                        non_interactive: true,
+                    },
                 )
                 .await?
             }
@@ -1922,6 +1972,8 @@ pub async fn execute(cli: &Cli, cancel: &Cancellation) -> Result<Response> {
         | Commands::Setup(_)
         | Commands::Upgrade(_)
         | Commands::Repair(_)
+        | Commands::Connections
+        | Commands::Disconnect { .. }
         | Commands::Uninstall(_) => Err(Error::InvalidInput("Maintenance dispatch failed".into())),
         Commands::Curriculum { .. }
         | Commands::TaskFamily { .. }
@@ -1943,7 +1995,10 @@ pub async fn execute(cli: &Cli, cancel: &Cancellation) -> Result<Response> {
         }),
         Commands::Demo => unreachable!(),
         Commands::Init | Commands::Status => Ok(Response::Status {
-            counts: store.status_counts()?,
+            counts: learning::status(&store, state.as_ref())?,
+        }),
+        Commands::Learning { command } => Ok(Response::Maintenance {
+            result: learning::execute(&store, command, &cli.repo)?,
         }),
         Commands::Run(args) => {
             if args.provider == RealityProviderChoice::GitWorktree {
@@ -2346,10 +2401,13 @@ pub async fn execute(cli: &Cli, cancel: &Cancellation) -> Result<Response> {
             }
         },
         Commands::Experiment { command } => match command {
-            ExperimentCommand::Run { lesson } => {
+            ExperimentCommand::Plan { lesson } => Ok(Response::Maintenance {
+                result: ExperimentEngine { store: &store }.preview(lesson)?,
+            }),
+            ExperimentCommand::Run { lesson, approve } => {
                 warning(cli.json)?;
                 let experiment = ExperimentEngine { store: &store }
-                    .execute(lesson, cancel)
+                    .execute_reviewed(lesson, approve.as_deref(), cancel)
                     .await?;
                 Ok(Response::ExperimentCompleted {
                     experiment: Box::new(experiment),
