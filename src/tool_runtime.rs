@@ -80,11 +80,14 @@ struct BoundedCommandOutput {
     stop: Option<BoundedCommandStop>,
 }
 
-struct ProcessGroup(Option<Pid>);
+struct ProcessGroup {
+    pid: Option<Pid>,
+    child: Child,
+}
 
 impl ProcessGroup {
     fn signal(&self, leader_reaped: bool) -> Result<bool> {
-        let Some(pid) = self.0 else {
+        let Some(pid) = self.pid else {
             return Ok(false);
         };
         match killpg(pid, Signal::SIGKILL) {
@@ -108,8 +111,33 @@ impl ProcessGroup {
 
 impl Drop for ProcessGroup {
     fn drop(&mut self) {
-        if let Err(error) = self.signal(false) {
-            tracing::error!(%error, "Could not stop tool process group");
+        if self.pid.is_none() {
+            return;
+        }
+        // An aborted future cannot await terminate_process_group. A fork in
+        // progress can miss the first killpg, so reap the leader and sweep
+        // again before returning to the caller. Bound cleanup even if the
+        // runtime is shutting down or its async clock is paused.
+        let deadline = std::time::Instant::now() + PROCESS_GROUP_SWEEP_WINDOW;
+        loop {
+            let reaped = match self.child.try_wait() {
+                Ok(status) => status.is_some(),
+                Err(error) => {
+                    tracing::error!(%error, "Could not reap tool process");
+                    false
+                }
+            };
+            match self.signal(reaped) {
+                Ok(false) => break,
+                Ok(true) if std::time::Instant::now() < deadline => {
+                    std::thread::sleep(PROCESS_GROUP_SWEEP_INTERVAL);
+                }
+                Ok(true) => break,
+                Err(error) => {
+                    tracing::error!(%error, "Could not stop tool process group");
+                    break;
+                }
+            }
         }
     }
 }
@@ -159,19 +187,18 @@ fn take_capture(state: &Arc<Mutex<CaptureState>>) -> Result<(Vec<u8>, bool)> {
 }
 
 async fn terminate_process_group(
-    child: &mut Child,
     exit: &mut Option<ExitStatus>,
     group: &mut ProcessGroup,
 ) -> Result<()> {
     let leader_reaped = exit.is_some();
     let signal_result = group.signal(leader_reaped);
     if exit.is_none() {
-        let _ = child.start_kill();
-        *exit = Some(child.wait().await?);
+        let _ = group.child.start_kill();
+        *exit = Some(group.child.wait().await?);
     }
     let sweep_result = group.terminate_remaining().await;
     if signal_result.is_ok() && sweep_result.is_ok() {
-        group.0 = None;
+        group.pid = None;
     }
     signal_result?;
     sweep_result
@@ -189,7 +216,7 @@ async fn settle_capture_tasks(captures: &mut JoinSet<CaptureCompletion>) {
 }
 
 async fn bounded_command_output(
-    mut child: Child,
+    child: Child,
     execution_timeout: Duration,
     maximum: usize,
 ) -> Result<BoundedCommandOutput> {
@@ -197,12 +224,17 @@ async fn bounded_command_output(
         .id()
         .and_then(|pid| i32::try_from(pid).ok())
         .ok_or_else(|| Error::InvalidInput("Spawned tool process has no valid PID".into()))?;
-    let mut group = ProcessGroup(Some(Pid::from_raw(pid)));
-    let stdout = child
+    let mut group = ProcessGroup {
+        pid: Some(Pid::from_raw(pid)),
+        child,
+    };
+    let stdout = group
+        .child
         .stdout
         .take()
         .ok_or_else(|| Error::InvalidInput("Tool process has no stdout pipe".into()))?;
-    let stderr = child
+    let stderr = group
+        .child
         .stderr
         .take()
         .ok_or_else(|| Error::InvalidInput("Tool process has no stderr pipe".into()))?;
@@ -261,7 +293,7 @@ async fn bounded_command_output(
                     None => {}
                 }
             }
-            result = child.wait(), if exit.is_none() => {
+            result = group.child.wait(), if exit.is_none() => {
                 match result {
                     Ok(status) => {
                         exit = Some(status);
@@ -281,7 +313,7 @@ async fn bounded_command_output(
     }
 
     let mut cleanup_error = None;
-    if let Err(error) = terminate_process_group(&mut child, &mut exit, &mut group).await {
+    if let Err(error) = terminate_process_group(&mut exit, &mut group).await {
         cleanup_error = Some(error);
     }
     settle_capture_tasks(&mut captures).await;
