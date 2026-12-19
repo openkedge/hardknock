@@ -139,6 +139,29 @@ pub fn freshness_score(
         return (RelevanceScore(0.0), matched);
     };
     let health = crate::development::assess_freshness(basis, context, None, now, config);
+    if let Some(crate::reflection::correction::Trigger::Correction { detector, .. }) =
+        &lesson.trigger
+    {
+        matched.push(ContextMatch {
+            signal: "scope".into(),
+            value: "Required snapshot, platform and markers matched".into(),
+            weight: 0.0,
+        });
+        if let crate::reflection::correction::Detector::GeneratedFile { output, template } =
+            detector
+        {
+            matched.push(ContextMatch {
+                signal: "source_mapping".into(),
+                value: format!("{output} from {template}"),
+                weight: 0.0,
+            });
+        }
+        matched.push(ContextMatch {
+            signal: "evidence".into(),
+            value: format!("{:?}, {:?}", lesson.status, health.state),
+            weight: 0.0,
+        });
+    }
     if health.multiplier < 1.0 {
         matched.push(ContextMatch {
             signal: "freshness".into(),
@@ -146,46 +169,30 @@ pub fn freshness_score(
             weight: 0.0,
         });
     }
-    (RelevanceScore(base.0 * health.multiplier), matched)
-}
-/// Explicit proposals take precedence over task text. Never let repository
-/// markers alone deliver a correction to an unrelated edit.
-fn correction_signal(lesson: &Lesson, query: &QueryContext) -> Option<&'static str> {
-    use crate::reflection::correction::{Detector, Trigger, task_hash};
-    let Some(Trigger::Correction {
-        detector,
-        task_hash: expected,
-        ..
-    }) = &lesson.trigger
-    else {
-        return None;
-    };
-    if !query.proposed_actions.is_empty() {
-        return query
-            .proposed_actions
-            .iter()
-            .find_map(|action| match (action, detector) {
-                (
-                    ActionPattern::FileOperation { pattern },
-                    Detector::GeneratedFile { output, .. },
-                ) if pattern == output
-                    || std::path::Path::new(pattern) == query.repository.path.join(output) =>
-                {
-                    Some("generated_target")
-                }
-                _ if Some(action) == lesson.avoid.as_ref() => Some("proposed_action"),
-                _ => None,
-            });
+    let mut score = base.0;
+    if score > 0.0
+        && matches!(
+            lesson.trigger,
+            Some(crate::reflection::correction::Trigger::Correction { .. })
+        )
+    {
+        let gain = (1.0 - score)
+            * f64::from(lesson.confidence)
+            * if context.proposed_actions.is_empty() {
+                0.25
+            } else {
+                0.5
+            };
+        matched.push(ContextMatch {
+            signal: "confidence".into(),
+            value: "Evidence confidence weighted by proposal specificity".into(),
+            weight: gain,
+        });
+        score += gain;
     }
-    if let Detector::GeneratedFile { output, .. } = detector {
-        return query
-            .task
-            .split(|c: char| c.is_whitespace() || ",:;!?()[]'\"`".contains(c))
-            .any(|word| word.trim_end_matches('.') == output)
-            .then_some("generated_target");
-    }
-    (task_hash(&query.task) == *expected).then_some("same_task")
+    (RelevanceScore(score * health.multiplier), matched)
 }
+use crate::applicability::signal as correction_signal;
 
 impl RelevancePolicy for DeterministicRelevance {
     fn score(
@@ -261,8 +268,11 @@ impl LessonRetriever for DeterministicRetriever<'_> {
     fn retrieve(&self, context: &QueryContext) -> Result<RetrievalReport> {
         self.options.validate()?;
         let mut report = RetrievalReport::default();
-        let config = crate::bridge::config::Config::load(&self.store.home)?.development;
+        let config = crate::bridge::config::Config::load(&self.store.home)?;
         let lessons = self.store.all_lessons()?;
+        let local = self
+            .store
+            .local_evidence(&lessons, Some(&context.repository.path))?;
         let bases = self.store.lesson_freshness_bases(&lessons)?;
         for lesson in lessons {
             let activation = if self
@@ -278,13 +288,6 @@ impl LessonRetriever for DeterministicRetriever<'_> {
                 LessonStatus::CounterfactuallySupported | LessonStatus::Validated
             ) || (self.options.include_candidates
                 && lesson.status == LessonStatus::Candidate);
-            let (relevance, matched_context) = freshness_score(
-                &lesson,
-                context,
-                bases.get(&lesson.id),
-                &config,
-                chrono::Utc::now(),
-            );
             let reason = if matches!(
                 activation,
                 crate::epistemic::ExperienceActivationState::Quarantined
@@ -295,14 +298,41 @@ impl LessonRetriever for DeterministicRetriever<'_> {
                 ))
             } else if !eligible {
                 Some(format!("Lesson state {:?} is not eligible", lesson.status))
-            } else if !lesson.context_match.matches(&context.experience_context()) {
+            } else {
+                None
+            };
+            if let Some(reason) = reason {
+                report.excluded.push(RejectedLesson {
+                    lesson_id: lesson.id,
+                    reason,
+                });
+                continue;
+            }
+            let lesson = match crate::applicability::project(
+                &lesson,
+                context,
+                bases.get(&lesson.id),
+                &config.development,
+                &local,
+            ) {
+                Ok(projected) => projected.into_owned(),
+                Err(reason) => {
+                    report.excluded.push(RejectedLesson {
+                        lesson_id: lesson.id,
+                        reason: reason.into(),
+                    });
+                    continue;
+                }
+            };
+            let (relevance, matched_context) = freshness_score(
+                &lesson,
+                context,
+                bases.get(&lesson.id),
+                &config.development,
+                chrono::Utc::now(),
+            );
+            let reason = if !lesson.context_match.matches(&context.experience_context()) {
                 Some("Required repository/marker/tag/environment scope does not match".into())
-            } else if matches!(
-                lesson.trigger,
-                Some(crate::reflection::correction::Trigger::Correction { .. })
-            ) && correction_signal(&lesson, context).is_none()
-            {
-                Some("Correction target or task does not match".into())
             } else if relevance < self.options.minimum {
                 Some(format!(
                     "Relevance {:.2} is below threshold {:.2}",
@@ -333,11 +363,11 @@ impl LessonRetriever for DeterministicRetriever<'_> {
                 recommendation,
             });
         }
-        report.matches.sort_by(|a, b| {
-            f64::from(b.relevance)
-                .total_cmp(&f64::from(a.relevance))
-                .then_with(|| a.lesson.id.to_string().cmp(&b.lesson.id.to_string()))
-        });
+        report.excluded.extend(crate::applicability::select(
+            &mut report.matches,
+            &config.development,
+            config.bridge.max_context_bytes,
+        ));
         Ok(report)
     }
 }

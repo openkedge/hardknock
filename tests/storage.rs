@@ -760,7 +760,7 @@ fn historical_schema_dry_run_and_upgrade_create_a_recoverable_verified_backup() 
 
 #[test]
 fn representative_historical_schemas_upgrade_with_verified_recovery_points() {
-    for historical_version in [1, 10, 20, 31] {
+    for historical_version in [1, 10, 20, 31, 32] {
         let fixture = Fixture::new();
         create_historical_home(&fixture.home, historical_version);
         let store = Store::open(&fixture.home).unwrap();

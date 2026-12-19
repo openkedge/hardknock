@@ -145,6 +145,17 @@ impl ExperienceContext {
                 tags.push("fixture-family:pnpm-workspace-v2".into());
             }
         }
+        // Capture bounded marker identities separately from the runtime fingerprint.
+        // The hot path never opens a proposed file or invokes a tool.
+        let mut environment = EnvironmentContext::capture(root, mode)?;
+        for marker in &markers {
+            if let Some(bytes) = crate::episode::bounded_file(root, marker, 1024 * 1024) {
+                environment.facts.insert(
+                    format!("marker:{marker}"),
+                    blake3::hash(&bytes).to_hex().to_string(),
+                );
+            }
+        }
         Ok(Self {
             repository: RepositoryContext {
                 path: state.repo_path.clone(),
@@ -157,7 +168,7 @@ impl ExperienceContext {
                 commit: state.git_commit.clone(),
                 branch: None,
             },
-            environment: EnvironmentContext::capture(root, mode)?,
+            environment,
             tags,
             markers,
         })

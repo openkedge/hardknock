@@ -104,6 +104,7 @@ pub async fn handle(home: &Path, payload: Value) -> Result<Value> {
             // Prompt contents are omitted; never read transcript_path.
             let response = client
                 .request(AgentEvent::ContextRequested(ContextRequested {
+                    action: None,
                     hardknock_session_id: id,
                     task: None,
                 }))

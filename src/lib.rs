@@ -5,6 +5,7 @@
 
 pub mod abstraction;
 pub mod agent;
+pub mod applicability;
 pub mod application;
 pub mod assurance;
 pub mod bridge;

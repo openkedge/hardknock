@@ -447,6 +447,7 @@ where
                     .await?;
                 let context = self
                     .bridge_request(AgentEvent::ContextRequested(ContextRequested {
+                        action: args.action,
                         hardknock_session_id: session.clone(),
                         task: args.task,
                     }))
@@ -830,6 +831,8 @@ fn empty_object() -> Value {
 #[serde(deny_unknown_fields)]
 struct QueryContextArgs {
     #[serde(default)]
+    action: Option<crate::applicability::ActionHint>,
+    #[serde(default)]
     hardknock_session_id: Option<String>,
     #[serde(default)]
     task: Option<String>,
@@ -837,6 +840,12 @@ struct QueryContextArgs {
 
 impl QueryContextArgs {
     fn validate(&self) -> std::result::Result<(), RpcFailure> {
+        if self.action.as_ref().is_some_and(|a| a.pattern().is_err()) {
+            return Err(RpcFailure::new(
+                INVALID_PARAMS,
+                "Invalid structured action context",
+            ));
+        }
         if self.task.as_ref().is_some_and(|task| {
             task.len() > 512 || task.chars().any(|character| character.is_control())
         }) || self
@@ -1240,7 +1249,13 @@ fn tool_input_schema(name: &str) -> Value {
                     "maxLength": 256,
                     "description": "Optional existing session handle; omitted to create a new scoped session."
                 },
-                "task": {"type": "string", "maxLength": 512}
+                "task": {"type": "string", "maxLength": 512},
+                "action":{"oneOf":[
+                    {"type":"object","additionalProperties":false,"required":["operation","target"],
+                     "properties":{"operation":{"const":"edit"},"target":{"type":"string","maxLength":200},"component":{"type":"string","maxLength":200}}},
+                    {"type":"object","additionalProperties":false,"required":["operation","family"],
+                     "properties":{"operation":{"const":"command"},"family":{"enum":["make","make_build","cargo_build","npm_build","go_build","npm_install","npm_ci","yarn_install","pnpm_install","pnpm_frozen"]},"tool":{"type":"string","maxLength":4}}}
+                ]}
             }
         }),
         "hardknock_record_outcome" => json!({
@@ -1543,6 +1558,37 @@ mod tests {
                 .lock()
                 .expect("events lock")
                 .is_empty()
+        );
+    }
+
+    #[tokio::test]
+    async fn structured_action_hints_are_scoped_and_read_only() {
+        let server = server();
+        for action in [
+            json!({"operation":"edit","target":"../file"}),
+            json!({"operation":"edit","target":"/absolute"}),
+            json!({"operation":"edit","target":"app/file","component":"sibling"}),
+            json!({"operation":"command","family":"make_build","tool":"pnpm"}),
+            json!({"operation":"command","family":"make_build","script":"arbitrary"}),
+            json!({"operation":"command","family":"npm_remove"}),
+            json!({"operation":"approve"}),
+        ] {
+            let response = server
+                .handle_line(&modern_request(
+                    1,
+                    "tools/call",
+                    json!({"name":"hardknock_query_context","arguments":{"action":action}}),
+                ))
+                .await
+                .unwrap();
+            assert_eq!(response["error"]["code"], INVALID_PARAMS, "{response}");
+        }
+        assert!(server.backend.events.lock().unwrap().is_empty());
+        let response=server.handle_line(&modern_request(2,"tools/call",json!({"name":"hardknock_query_context","arguments":{"action":{"operation":"edit","target":"app/file","component":"app"}}}))).await.unwrap();
+        assert!(response.get("error").is_none(), "{response}");
+        let events = server.backend.events.lock().unwrap();
+        assert!(
+            matches!(events.as_slice(),[AgentEvent::SessionStarted(_),AgentEvent::ContextRequested(ContextRequested{action:Some(crate::applicability::ActionHint::Edit{target,..}),..})] if target=="app/file")
         );
     }
 

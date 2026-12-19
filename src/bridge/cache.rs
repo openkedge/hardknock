@@ -16,6 +16,8 @@ use crate::{
 #[derive(Clone, Default)]
 pub struct ExperienceHotCache {
     pub lessons: Vec<Lesson>,
+    pub local_evidence: crate::applicability::LocalEvidence,
+    pub context_bytes: usize,
     pub reflexes: Vec<Reflex>,
     pub recoveries: Vec<Recovery>,
     pub freshness:
@@ -114,9 +116,12 @@ impl ExperienceHotCache {
                 );
             }
         }
+        let config = super::config::Config::load(&store.home)?;
         Ok(Self {
+            local_evidence: store.local_evidence(&lessons, None)?,
+            context_bytes: config.bridge.max_context_bytes,
             freshness: store.lesson_freshness_bases(&lessons)?,
-            development: super::config::Config::load(&store.home)?.development,
+            development: config.development,
             lessons,
             reflexes,
             recoveries,
@@ -152,6 +157,15 @@ impl ExperienceHotCache {
             .iter()
             .filter_map(|lesson| {
                 let basis = self.freshness.get(&lesson.id)?;
+                let projected = crate::applicability::project(
+                    lesson,
+                    &query,
+                    Some(basis),
+                    &self.development,
+                    &self.local_evidence,
+                )
+                .ok()?;
+                let lesson = projected.as_ref();
                 if !matches!(
                     crate::development::assess_freshness(
                         basis,
@@ -188,12 +202,7 @@ impl ExperienceHotCache {
                 })
             })
             .collect();
-        matches.sort_by(|a, b| {
-            f64::from(b.relevance)
-                .total_cmp(&f64::from(a.relevance))
-                .then_with(|| a.lesson.id.to_string().cmp(&b.lesson.id.to_string()))
-        });
-        matches.truncate(self.development.max_lessons);
+        crate::applicability::select(&mut matches, &self.development, self.context_bytes);
         matches
     }
     pub fn evaluate(
@@ -294,10 +303,13 @@ impl ExperienceHotCache {
         }
         let matches = self.retrieve(context, "", vec![action]);
         if let Some(m) = matches.iter().find(|m| {
-            m.lesson
-                .avoid
-                .as_ref()
-                .is_some_and(|a| a.matches_shell(command))
+            m.matched_context
+                .iter()
+                .any(|m| m.signal == "command_family")
+                || m.lesson
+                    .avoid
+                    .as_ref()
+                    .is_some_and(|a| a.matches_shell(command))
         }) {
             return ActionDecision::Advise {
                 message: redact(
@@ -355,7 +367,21 @@ impl ExperienceHotCache {
             }),
         };
         let query = QueryContext::new(context, task, action_pattern.iter().cloned().collect());
-        let lessons = self.retrieve(context, task, action_pattern.iter().cloned().collect());
+        let mut lessons = self.retrieve(context, task, action_pattern.iter().cloned().collect());
+        if !match &proposed.action {
+            NormalizedAction::Shell { cwd, .. } => {
+                std::path::Path::new(cwd) == context.environment.cwd
+            }
+            NormalizedAction::FileWrite { .. } => true,
+            _ => false,
+        } {
+            lessons.retain(|l| {
+                !matches!(
+                    l.lesson.trigger,
+                    Some(crate::reflection::correction::Trigger::Correction { .. })
+                )
+            });
+        }
         let mut stale = false;
         let mut contradicted = false;
         for lesson in &self.lessons {

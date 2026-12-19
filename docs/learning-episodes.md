@@ -95,7 +95,7 @@ continues to handle development windows.
 
 ## Storage and recovery
 
-Schema 32 adds immutable episode rows. The existing
+Schema 32 adds immutable episode rows. Schema 33 adds private local bindings. The existing
 upgrade path backs up older populated homes. Old Experiences remain unchanged
 and receive no speculative backfill. Older action records deserialize without
 proposal metadata and cannot establish a missing boundary. The run, Experience,
@@ -103,3 +103,6 @@ episode and any hypothesis and candidate commit in one SQLite transaction.
 Duplicate completion events reuse the run. Recovery keeps interrupted work
 without a committed Experience out of discovery. Later classifications follow
 the linked lesson and its trials without changing the episode row.
+
+See [structural retrieval](structural-retrieval.md) for fresh sessions and
+reviewed checkout mappings.

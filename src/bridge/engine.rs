@@ -1595,25 +1595,43 @@ impl Bridge {
                 Ok(json!({"stopping":true,"shutdown_complete":self.shutdown_complete()}))
             }
             AgentEvent::ContextRequested(request) => {
+                let action = request.action.as_ref().map(|a| a.pattern()).transpose()?;
                 self.refresh()?;
-                let cwd =
-                    self.with_session(&request.hardknock_session_id, |s| Ok(s.cwd.clone()))?;
+                let (cwd, environment) = self.with_session(&request.hardknock_session_id, |s| {
+                    let versions = s
+                        .context
+                        .environment
+                        .facts
+                        .iter()
+                        .filter_map(|(k, v)| {
+                            k.strip_prefix("version:")
+                                .map(|key| (key.to_string(), v.clone()))
+                        })
+                        .collect();
+                    Ok((
+                        s.cwd.clone(),
+                        EnvironmentSummary {
+                            versions,
+                            ..Default::default()
+                        },
+                    ))
+                })?;
                 let (starting_state, context, clean_start) =
-                    super::recording::capture_context(&cwd, &EnvironmentSummary::default())?;
+                    super::recording::capture_context(&cwd, &environment)?;
                 let (response, context, agent) =
                     self.with_session(&request.hardknock_session_id, |s| {
                         if s.actions.len() == s.next_action_start {
                             s.starting_state = starting_state;
-                            s.context = context;
+                            s.context = context.clone();
                             s.clean_start = clean_start;
                         }
                         if let Some(task) = request.task {
                             s.task = redact(&task, 512);
                         }
                         let lessons = self.cache.read().expect("cache lock").retrieve(
-                            &s.context,
+                            &context,
                             &s.task,
-                            vec![],
+                            action.into_iter().collect(),
                         );
                         let response =
                             context_response(&s.id, &lessons, &self.context_config(&s.agent.name)?);
@@ -1632,7 +1650,7 @@ impl Bridge {
                             "experience_injected",
                             json!({"count":s.delivered.len()}),
                         )?;
-                        Ok((response, s.context.clone(), s.agent.clone()))
+                        Ok((response, context, s.agent.clone()))
                     })?;
                 Ok(serde_json::to_value(
                     self.development_response(response, &context, &agent)?,

@@ -561,6 +561,12 @@ pub enum EpisodeCommand {
 
 #[derive(Debug, Subcommand)]
 pub enum LessonCommand {
+    /// Review and bind a supported correction to the selected local checkout.
+    Bind(crate::store::BindingRequest),
+    /// Remove this checkout's private mapping.
+    Unbind {
+        id: LessonId,
+    },
     /// Preview a portable advisory and obtain its revision-specific digest.
     Review {
         id: LessonId,
@@ -583,6 +589,8 @@ pub enum LessonCommand {
         include_retired: bool,
     },
     Search {
+        #[arg(long, conflicts_with = "actions")]
+        target: Option<String>,
         #[arg(long = "action")]
         actions: Vec<String>,
         #[arg(long, default_value = "")]
@@ -743,6 +751,9 @@ pub enum ExperienceCommand {
 #[allow(clippy::large_enum_variant)]
 #[serde(tag = "event", rename_all = "snake_case")]
 pub enum Response {
+    Binding {
+        result: serde_json::Value,
+    },
     Episodes {
         result: serde_json::Value,
     },
@@ -987,7 +998,7 @@ impl Response {
                 writeln!(stdout, "Repeat failure avoided. Temporary data removed.")?;
             }
             Self::Knowledge { result } => knowledge::print(result, &mut stdout)?,
-            Self::Episodes { result } | Self::Abstraction { result } => {
+            Self::Binding { result } | Self::Episodes { result } | Self::Abstraction { result } => {
                 serde_json::to_writer_pretty(&mut stdout, result)?;
                 writeln!(stdout)?;
             }
@@ -1645,7 +1656,10 @@ pub async fn execute(cli: &Cli, cancel: &Cancellation) -> Result<Response> {
         Commands::Run(_)
             | Commands::Init
             | Commands::Lesson {
-                command: LessonCommand::Search { .. } | LessonCommand::Test { .. }
+                command: LessonCommand::Search { .. }
+                    | LessonCommand::Test { .. }
+                    | LessonCommand::Bind(_)
+                    | LessonCommand::Unbind { .. }
             }
             | Commands::Reality {
                 command: RealityCommand::Create { .. }
@@ -2207,7 +2221,16 @@ pub async fn execute(cli: &Cli, cancel: &Cancellation) -> Result<Response> {
                     },
                 )?,
             }),
+            LessonCommand::Bind(request) => Ok(Response::Binding {
+                result: serde_json::to_value(
+                    store.bind_lesson(state.as_ref().expect("captured checkout"), request)?,
+                )?,
+            }),
+            LessonCommand::Unbind { id } => Ok(Response::Binding {
+                result: serde_json::json!({"removed":store.unbind_lesson(id,&state.as_ref().expect("captured checkout").repo_path)?}),
+            }),
             LessonCommand::Search {
+                target,
                 actions,
                 task,
                 include_candidates,
@@ -2225,7 +2248,17 @@ pub async fn execute(cli: &Cli, cancel: &Cancellation) -> Result<Response> {
                 let query = QueryContext::new(
                     &context,
                     task,
-                    actions.iter().map(|a| ActionPattern::shell(a)).collect(),
+                    if let Some(target) = target {
+                        vec![
+                            crate::applicability::ActionHint::Edit {
+                                target: target.clone(),
+                                component: None,
+                            }
+                            .pattern()?,
+                        ]
+                    } else {
+                        actions.iter().map(|a| ActionPattern::shell(a)).collect()
+                    },
                 );
                 let mut options = retrieval.options()?;
                 options.include_candidates = *include_candidates;

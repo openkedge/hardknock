@@ -47,9 +47,11 @@ pub use epistemic::EpistemicStore;
 mod federation;
 pub use experiences::{ExperienceQuery, ExperienceStore, ExperienceSummary};
 pub use experiments::ExperimentStore;
+mod bindings;
 mod bridge;
 mod curriculum;
 mod development;
+pub use bindings::BindingRequest;
 mod episodes;
 mod learning;
 mod resilience;
@@ -64,7 +66,7 @@ pub use learning::{LessonQuery, LessonStore, LessonSummary};
 pub use tools::ToolStore;
 
 /// Schema version produced by all migrations compiled into this binary.
-pub const LATEST_SCHEMA_VERSION: i64 = 32;
+pub const LATEST_SCHEMA_VERSION: i64 = 33;
 
 pub(crate) const HOME_ENTRIES: &[&str] = &[
     "hardknock.db",
@@ -360,8 +362,12 @@ impl Store {
             tx.execute_batch(include_str!("../migrations/031_observation_arrays.sql"))?;
             tx.execute("INSERT INTO schema_migrations(version) VALUES (31)", [])?;
         }
-        if version < LATEST_SCHEMA_VERSION {
+        if version < 32 {
             tx.execute_batch(include_str!("../migrations/032_learning_episodes.sql"))?;
+            tx.execute("INSERT INTO schema_migrations(version) VALUES (32)", [])?;
+        }
+        if version < LATEST_SCHEMA_VERSION {
+            tx.execute_batch(include_str!("../migrations/033_lesson_bindings.sql"))?;
             tx.execute(
                 "INSERT INTO schema_migrations(version) VALUES (?1)",
                 [LATEST_SCHEMA_VERSION],

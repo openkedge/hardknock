@@ -84,6 +84,8 @@ pub struct SessionStarted {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ContextRequested {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub action: Option<crate::applicability::ActionHint>,
     pub hardknock_session_id: String,
     #[serde(default)]
     pub task: Option<String>,

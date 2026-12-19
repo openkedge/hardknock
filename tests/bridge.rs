@@ -701,6 +701,7 @@ fn codex_fixture_failure_transfers_to_claude_after_controlled_support() {
     let context = r
         .b()
         .handle(AgentEvent::ContextRequested(ContextRequested {
+            action: None,
             hardknock_session_id: id.clone(),
             task: Some("Upgrade the different service and worker packages".into()),
         }))
@@ -1298,6 +1299,7 @@ fn checked_build_transfers_to_a_fresh_host_only_after_replay() {
         let session = start(r.b(), &f, "codex", name);
         r.b()
             .handle(AgentEvent::ContextRequested(ContextRequested {
+                action: None,
                 hardknock_session_id: session,
                 task: Some(task.into()),
             }))
@@ -1441,6 +1443,21 @@ fn checked_episode_survives_restart_and_replays_across_different_layouts() {
         );
         let explain = f.cli(&["episodes", "explain", episode["id"].as_str().unwrap()], 0);
         assert_eq!(explain["result"]["classification"], "replay_supported");
+        let consumer = start(r.b(), &f, "consumer", "fresh");
+        let context = |path: &str| {
+            r.b()
+                .handle(AgentEvent::ContextRequested(ContextRequested {
+                    hardknock_session_id: consumer.clone(),
+                    task: Some(format!("Rewrite {output}")),
+                    action: Some(hardknock::applicability::ActionHint::Edit {
+                        target: path.into(),
+                        component: None,
+                    }),
+                }))
+                .unwrap()
+        };
+        assert_eq!(context(output)["relevant_experience"][0]["id"], lesson);
+        assert_eq!(context(src)["relevant_experience"], json!([]));
         assert_eq!(
             f.cli(&["episodes", "list"], 0)["result"]["episodes"]
                 .as_array()
@@ -1541,6 +1558,7 @@ fn episode_boundaries_separate_new_tasks_transient_failures_and_changed_checks()
     let refresh = |task: &str| {
         r.b()
             .handle(AgentEvent::ContextRequested(ContextRequested {
+                action: None,
                 hardknock_session_id: id.clone(),
                 task: Some(task.into()),
             }))
@@ -1614,6 +1632,7 @@ fn independent_episodes_do_not_share_failures_and_replay_can_contradict() {
             .handle(AgentEvent::ContextRequested(ContextRequested {
                 hardknock_session_id: session.clone(),
                 task: Some(key.into()),
+                action: None,
             }))
             .unwrap();
         observed_shell(
@@ -1678,7 +1697,7 @@ fn independent_episodes_do_not_share_failures_and_replay_can_contradict() {
     assert_eq!(inspect(0)["classification"], "contradicted");
     assert_eq!(inspect(1), ids[1]);
     assert_eq!(
-        f.cli(&["lessons", "search", "--task", "result.txt"], 0)["report"]["matches"],
+        f.cli(&["lessons", "search", "--target", "result.txt"], 0)["report"]["matches"],
         json!([])
     );
     let db = rusqlite::Connection::open(f.home.join("hardknock.db")).unwrap();

@@ -18,6 +18,11 @@ pub struct DevelopmentConfig {
     pub min_trend_samples: u64,
     pub rate_change_threshold: f64,
     pub max_lessons: usize,
+    /// Additional recommendations with identical scope and advice.
+    pub max_redundant_lessons: usize,
+    /// Beyond this count suppress even unrelated corrections. A conflicting
+    /// group is always suppressed in its entirety.
+    pub max_conflicting_groups: usize,
     pub max_reflexes: usize,
     pub max_recoveries: usize,
     pub bridge_context: bool,
@@ -30,6 +35,8 @@ impl Default for DevelopmentConfig {
             min_trend_samples: 5,
             rate_change_threshold: 0.05,
             max_lessons: 5,
+            max_redundant_lessons: 0,
+            max_conflicting_groups: 1,
             max_reflexes: 3,
             max_recoveries: 3,
             bridge_context: false,
@@ -45,6 +52,8 @@ impl DevelopmentConfig {
             || !self.rate_change_threshold.is_finite()
             || !(0.0..=1.0).contains(&self.rate_change_threshold)
             || self.max_lessons > 20
+            || self.max_redundant_lessons > 2
+            || self.max_conflicting_groups > 20
             || self.max_reflexes > 10
             || self.max_recoveries > 10
         {

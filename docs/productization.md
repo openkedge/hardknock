@@ -1,7 +1,7 @@
 # Developer learning plan
 
 This sequence tracks product readiness separately from the research milestones.
-M9 builds on 9079dc2. Preserve the Rust ledger, paired trials, activation
+M9 and M10 build on 9079dc2. Preserve the Rust ledger, paired trials, activation
 controls, and effect lifecycle. Keep private data in HARDKNOCK_HOME.
 
 | Priority | Step | Acceptance test |
@@ -16,6 +16,7 @@ controls, and effect lifecycle. Keep private data in HARDKNOCK_HOME.
 | P1 | M7 • KedgeFlow | Validate a frozen handoff against the receiving protocol. Require independent signing, admission, issuance, dispatch and reconciliation before claiming protected execution. Never convert local authorization into a remote grant. |
 | P1 | M8 • transfer | Compare a fresh consumer with a stateless run and an unrelated negative control, then repeat with real hosts. Report failures and false positives as well as successes. |
 | P0 | M9 • learning episodes | Segment independently checked Bridge attempts, inspect abstentions and compare replay arms in three repository layouts. |
+| P0 | M10 • structural retrieval | Require explicit checkout review, bounded advice and zero hard-scope activations on the local negative controls. |
 
 Release gates use the [existing runbook](release-candidate-runbook.md) and
 [production validation](production-validation.md). Passing a local fixture
@@ -52,3 +53,10 @@ does not qualify a live host, confer execution authority, or publish a release.
   copy workflows passed locally. Hosts must expose intermediate run boundaries.
   Arbitrary patches, unobserved writers and human or nested actor attribution
   remain unqualified.
+- **M10.** [Structural retrieval](structural-retrieval.md) applies the same
+  required evidence and conflict checks in CLI and Bridge retrieval. The
+  labeled suite covers 29 cases with zero hard-scope violations. Explicit
+  local bindings cover reviewed clones, worktrees and byte-preserving
+  renames. General generators, live cross-agent benefit and automatic team
+  import remain unqualified. M11 through M13 cover onboarding, team
+  consumption and comparative live-agent qualification.

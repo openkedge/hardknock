@@ -64,6 +64,9 @@ Its PATH is `/usr/bin:/bin`. Tools installed elsewhere may be unavailable.
 | npm or Yarn install fails in a pnpm workspace, then pnpm install passes | Use pnpm | Exact failed action or same task |
 | A direct build fails, then `make build` passes in a Makefile project | Use the project build target | Exact failed action or same task |
 
+Use `hardknock lessons search --target generated/client.py` to inspect a
+specific edit. [Structural retrieval](structural-retrieval.md) requires
+generator evidence or a reviewed mapping before recommending a template.
 An explicit unrelated proposed action overrides task text. The detectors
 abstain on unrecognized pairs, compound commands and missing checks.
 The native adapter reports the action. Hardknock observes the check.

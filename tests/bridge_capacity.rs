@@ -761,6 +761,7 @@ fn stale_session_revision_rejects_resumption_without_lifecycle_side_rows_and_rec
     runtime
         .bridge()
         .handle(AgentEvent::ContextRequested(ContextRequested {
+            action: None,
             hardknock_session_id: session_id.clone(),
             task: Some("prove admission conflict reconciled live revision".into()),
         }))
@@ -1105,6 +1106,7 @@ fn session_update_and_event_failure_are_atomic_and_leave_live_candidate_unpublis
     let error = runtime
         .bridge()
         .handle(AgentEvent::ContextRequested(ContextRequested {
+            action: None,
             hardknock_session_id: session_id.clone(),
             task: Some("candidate task must roll back".into()),
         }))
