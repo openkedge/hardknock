@@ -43,6 +43,8 @@ pub struct RecordedAction {
     pub result: Option<ActionResult>,
     pub duration_ms: u64,
     pub can_intercept: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub episode_context: Option<crate::episode::ActionContext>,
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct RunRecord {
@@ -1815,6 +1817,20 @@ impl Bridge {
                     "Bridge persistence queue full or unavailable; action not acknowledged",
                 )?);
                 let session_id = proposed.hardknock_session_id.clone();
+                let concurrent = {
+                    let sessions = self.sessions.lock().expect("session lock");
+                    sessions.get(&session_id).is_some_and(|here| {
+                        sessions.values().any(|other| {
+                            other.id != here.id
+                                && !other.ended
+                                && other.starting_state.repo_path == here.starting_state.repo_path
+                                && (other.runs.values().any(|r| r.status == "queued")
+                                    || other.actions[other.next_action_start..].iter().any(|a| {
+                                        !matches!(a.action, NormalizedAction::FileRead { .. })
+                                    }))
+                        })
+                    })
+                };
                 let result = self.with_session(&session_id, |s| {
                     if s.ended { return Err(invalid("Session has ended")); }
                     for run in Store::open(&self.home)?.bridge_runs(&s.id)? {
@@ -1912,7 +1928,8 @@ impl Bridge {
                             else if proposed.context.can_intercept && decision.references_lesson(&lesson.lesson.id.to_string()) { s.delivered.push(lesson.clone()); }
                         }
                     }
-                    s.actions.push(RecordedAction { action_id: proposed.action_id.clone(), action: proposed.action,
+                    let episode_context = Some(crate::episode::ActionContext::at_proposal(s, proposed.context.config_changed, concurrent));
+                    s.actions.push(RecordedAction { episode_context, action_id: proposed.action_id.clone(), action: proposed.action,
                         decision: decision.clone(), result: None, duration_ms: 0, can_intercept: proposed.context.can_intercept });
                     s.revision += 1;
                     let mut events=vec![("action_proposed".into(),json!({"action_id":proposed.action_id,"decision":decision,"runtime_decision_id":runtime_record.id}))];
@@ -2418,7 +2435,7 @@ impl Bridge {
             super::recording::capture_context(&cwd, &start.environment)?;
         let task = start
             .task
-            .unwrap_or_else(|| "External agent task (summary unavailable)".into());
+            .unwrap_or_else(|| crate::episode::UNKNOWN_TASK.into());
         let lessons = self
             .cache
             .read()

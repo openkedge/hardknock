@@ -34,7 +34,7 @@ use std::{
 const MIB: u64 = 1024 * 1024;
 const SANITIZED_COPY_RESERVATION_BYTES: u64 = MIB;
 
-fn git(cwd: &Path, args: &[&str]) -> Option<String> {
+pub(crate) fn git(cwd: &Path, args: &[&str]) -> Option<String> {
     let mut command = Command::new("git");
     for (key, _) in std::env::vars_os() {
         if key.to_string_lossy().starts_with("GIT_") {
@@ -42,6 +42,7 @@ fn git(cwd: &Path, args: &[&str]) -> Option<String> {
         }
     }
     command
+        .env("GIT_NO_LAZY_FETCH", "1")
         .args([
             "-c",
             "core.hooksPath=/dev/null",
@@ -282,8 +283,17 @@ pub fn record(
     let runtime = tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()?;
+    let observe = || {
+        if evaluator.spec.checks.is_empty() {
+            Err(crate::episode::Reason::MissingCheck)
+        } else {
+            crate::episode::Snapshot::capture(session, actions)
+        }
+    };
+    let before = observe();
     let mut evaluation =
         runtime.block_on(evaluator.evaluate(&reality, &execution, temporary.path(), cancel))?;
+    let after = observe();
     let mut artifacts = vec![trace.clone(), empty, diff];
     for (index, check) in evaluation.checks.iter_mut().enumerate() {
         check.command = redact(&check.command, 8192);
@@ -429,6 +439,14 @@ pub fn record(
     if session.clean_start && actions.len() == 1 && experience.observed_actions.len() == 1 {
         experience.tags.push("bridge-single-shell-v1".into());
     }
-    store.persist_bridge_experience(&reality, &execution, &experience, &session.id, run)?;
+    let checkpoint = crate::episode::Checkpoint::observe(session, run, &experience, before, after);
+    store.persist_bridge_experience(
+        &reality,
+        &execution,
+        &experience,
+        &session.id,
+        run,
+        checkpoint,
+    )?;
     Ok(experience)
 }

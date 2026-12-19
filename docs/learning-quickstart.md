@@ -53,7 +53,8 @@ use the canonical workspace path.
 A successful evaluation is compared with the previous attempt for the
 same task and repository among the last 128 records. The snapshot, markers, checks, environment
 fingerprint and replay timeout must agree. Use a fresh clean session for
-each native attempt. An inherited environment is only partially observed.
+each single-action comparison. For multiple attempts inside one session,
+see [learning episodes](learning-episodes.md). An inherited environment is only partially observed.
 Bridge replay reconstructs both actions under the controlled environment.
 Its PATH is `/usr/bin:/bin`. Tools installed elsewhere may be unavailable.
 

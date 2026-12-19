@@ -400,6 +400,11 @@ pub enum Commands {
         #[command(subcommand)]
         command: economics::ExploreCommand,
     },
+    /// Inspect private, independently evaluated Bridge sequences.
+    Episodes {
+        #[command(subcommand)]
+        command: EpisodeCommand,
+    },
     /// Propose and inspect scoped, revisable Lessons.
     #[command(visible_alias = "lessons", display_order = 5)]
     Lesson {
@@ -545,6 +550,13 @@ impl RunArgs {
             }),
         ))
     }
+}
+
+#[derive(Debug, Subcommand)]
+pub enum EpisodeCommand {
+    List,
+    Candidates,
+    Explain { id: String },
 }
 
 #[derive(Debug, Subcommand)]
@@ -731,6 +743,9 @@ pub enum ExperienceCommand {
 #[allow(clippy::large_enum_variant)]
 #[serde(tag = "event", rename_all = "snake_case")]
 pub enum Response {
+    Episodes {
+        result: serde_json::Value,
+    },
     Demo {
         baseline: crate::experience::Outcome,
         correction: crate::experience::Outcome,
@@ -972,7 +987,7 @@ impl Response {
                 writeln!(stdout, "Repeat failure avoided. Temporary data removed.")?;
             }
             Self::Knowledge { result } => knowledge::print(result, &mut stdout)?,
-            Self::Abstraction { result } => {
+            Self::Episodes { result } | Self::Abstraction { result } => {
                 serde_json::to_writer_pretty(&mut stdout, result)?;
                 writeln!(stdout)?;
             }
@@ -2165,6 +2180,13 @@ pub async fn execute(cli: &Cli, cancel: &Cancellation) -> Result<Response> {
                 interrupted: cycle.interrupted,
             })
         }
+        Commands::Episodes { command } => Ok(Response::Episodes {
+            result: match command {
+                EpisodeCommand::List => store.episode_report(None, false)?,
+                EpisodeCommand::Candidates => store.episode_report(None, true)?,
+                EpisodeCommand::Explain { id } => store.episode_report(Some(id), false)?,
+            },
+        }),
         Commands::Lesson { command } => match command {
             LessonCommand::Review { id, format } => sharing::share(&store, id, *format, None),
             LessonCommand::Export { id, format, review } => {

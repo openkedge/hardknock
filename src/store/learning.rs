@@ -128,8 +128,8 @@ pub(super) fn update_lesson(tx: &Transaction<'_>, lesson: &Lesson) -> Result<()>
     save_evidence(tx, lesson)
 }
 
-impl LessonStore for Store {
-    fn insert(&self, lesson: &Lesson) -> Result<()> {
+impl Store {
+    pub(super) fn insert_candidate(&self, tx: &Transaction<'_>, lesson: &Lesson) -> Result<()> {
         let h = self.hypothesis(&lesson.hypothesis_id)?;
         if lesson.version != 1
             || lesson.status != LessonStatus::Candidate
@@ -157,10 +157,15 @@ impl LessonStore for Store {
                     .into(),
             ));
         }
+        tx.execute("INSERT INTO lessons(id,source_experience,hypothesis_id,version,created_at,data) VALUES(?1,?2,?3,?4,?5,?6)", params![lesson.id.to_string(),lesson.source_experience.to_string(),lesson.hypothesis_id.to_string(),lesson.version,lesson.created_at.to_rfc3339(),serde_json::to_string(lesson)?])?;
+        save_evidence(tx, lesson)
+    }
+}
+impl LessonStore for Store {
+    fn insert(&self, lesson: &Lesson) -> Result<()> {
         let tx =
             Transaction::new_unchecked(&self.connection, rusqlite::TransactionBehavior::Immediate)?;
-        tx.execute("INSERT INTO lessons(id,source_experience,hypothesis_id,version,created_at,data) VALUES(?1,?2,?3,?4,?5,?6)", params![lesson.id.to_string(),lesson.source_experience.to_string(),lesson.hypothesis_id.to_string(),lesson.version,lesson.created_at.to_rfc3339(),serde_json::to_string(lesson)?])?;
-        save_evidence(&tx, lesson)?;
+        self.insert_candidate(&tx, lesson)?;
         tx.commit()?;
         Ok(())
     }

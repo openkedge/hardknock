@@ -1314,3 +1314,492 @@ fn checked_build_transfers_to_a_fresh_host_only_after_replay() {
     assert_eq!(query("different", "Read other.py"), json!([]));
     f.assert_source_unchanged();
 }
+
+fn checkpoint(b: &Bridge, id: &str, run: &str, termination: RunTermination) -> Value {
+    let event = AgentEvent::RunCompleted(RunCompleted {
+        hardknock_session_id: id.into(),
+        run_id: run.into(),
+        success: Some(true),
+        final_message: None,
+        duration_ms: 10,
+        termination,
+        external_metadata: Value::Null,
+    });
+    let first = b.handle(event.clone()).unwrap();
+    b.flush().unwrap();
+    let duplicate = b.handle(event).unwrap();
+    assert_eq!(first["experience_id"], duplicate["experience_id"]);
+    Store::open(&b.home)
+        .unwrap()
+        .episode_report(None, false)
+        .unwrap()["episodes"][0]
+        .clone()
+}
+
+fn observe_step(b: &Bridge, f: &Fixture, id: &str, key: &str, action: NormalizedAction) {
+    b.handle(propose(id, key, action.clone())).unwrap();
+    if let NormalizedAction::Shell { command, .. } = &action {
+        let status = std::process::Command::new("/bin/sh")
+            .args(["-c", command])
+            .current_dir(&f.repo)
+            .status()
+            .unwrap();
+        assert!(status.success());
+    }
+    b.handle(complete(id, key, action.clone())).unwrap();
+    assert_eq!(
+        b.handle(complete(id, key, action)).unwrap()["duplicate"],
+        true
+    );
+}
+fn observed_shell(b: &Bridge, f: &Fixture, id: &str, key: &str, cmd: &str) {
+    observe_step(
+        b,
+        f,
+        id,
+        key,
+        NormalizedAction::Shell {
+            command: cmd.into(),
+            cwd: f.repo.display().to_string(),
+        },
+    );
+}
+
+#[test]
+fn checked_episode_survives_restart_and_replays_across_different_layouts() {
+    for (output, src) in [
+        ("sdk/v1/payments.py", "specs/api.in"),
+        ("web/types.ts", "contracts/render.txt"),
+        ("config.json", "inputs/settings.toml"),
+    ] {
+        let f = Fixture::new();
+        for name in [output, src] {
+            let path = f.repo.join(name);
+            fs::create_dir_all(path.parent().unwrap()).unwrap();
+            fs::write(path, "old\n").unwrap();
+        }
+        support::git(&f.repo, &["add", "."]);
+        support::git(&f.repo, &["commit", "-m", "project"]);
+        config(
+            &f,
+            vec![format!("grep -qx new {src} && cmp {src} {output}")],
+        );
+        let r = Runtime::new(&f.home);
+        let id = start(r.b(), &f, "writer", "work");
+        observe_step(
+            r.b(),
+            &f,
+            &id,
+            "read",
+            NormalizedAction::FileRead {
+                path: output.into(),
+            },
+        );
+        observed_shell(r.b(), &f, &id, "direct", &format!("echo new > {output}"));
+        let failure = checkpoint(r.b(), &id, "failed", RunTermination::Completed);
+        assert_eq!(failure["reason"], "awaiting_correction", "{failure}");
+        drop(r);
+        let r = Runtime::new(&f.home);
+        observed_shell(r.b(), &f, &id, "again", &format!("echo new > {output}"));
+        checkpoint(r.b(), &id, "repeat", RunTermination::Completed);
+        observe_step(
+            r.b(),
+            &f,
+            &id,
+            "inspect",
+            NormalizedAction::FileRead { path: src.into() },
+        );
+        observed_shell(r.b(), &f, &id, "edit", &format!("echo new > {src}"));
+        observed_shell(r.b(), &f, &id, "generate", &format!("cp {src} {output}"));
+        let episode = checkpoint(r.b(), &id, "correct", RunTermination::Completed);
+        assert_eq!(episode["classification"], "candidate", "{episode}");
+        assert_eq!(episode["attempts"].as_array().unwrap().len(), 3);
+        assert_eq!(
+            episode["attempts"][2]["actions"][2]["category"],
+            "regenerate"
+        );
+        assert!(!episode.to_string().contains(output));
+        assert_eq!(
+            f.cli(&["episodes", "candidates"], 0)["result"]["episodes"],
+            json!([episode])
+        );
+        let lesson = episode["lesson"].as_str().unwrap();
+        assert_eq!(
+            f.cli(&["lessons", "list"], 0)["lessons"]
+                .as_array()
+                .unwrap()
+                .len(),
+            1
+        );
+        for name in [output, src] {
+            fs::write(f.repo.join(name), "old\n").unwrap();
+        }
+        let result = f.cli(&["experiment", "run", "--lesson", lesson], 0);
+        assert_eq!(
+            result["experiment"]["conclusion"], "supports_hypothesis",
+            "{result}"
+        );
+        let explain = f.cli(&["episodes", "explain", episode["id"].as_str().unwrap()], 0);
+        assert_eq!(explain["result"]["classification"], "replay_supported");
+        assert_eq!(
+            f.cli(&["episodes", "list"], 0)["result"]["episodes"]
+                .as_array()
+                .unwrap()
+                .len(),
+            3
+        );
+        f.assert_source_unchanged();
+    }
+}
+
+#[test]
+fn episodes_abstain_on_interruptions_untrusted_claims_and_overlapping_actions() {
+    let f = Fixture::new();
+    let r = Runtime::new(&f.home);
+    let id = start(r.b(), &f, "host", "claim");
+    assert_eq!(
+        checkpoint(r.b(), &id, "none", RunTermination::Completed)["reason"],
+        "missing_check"
+    );
+    drop(r);
+    config(&f, vec!["true".into()]);
+    let r = Runtime::new(&f.home);
+    for (name, a, expected) in [
+        (
+            "outside",
+            NormalizedAction::Network {
+                method: "POST".into(),
+                target: "remote".into(),
+            },
+            "external_effect",
+        ),
+        (
+            "secret",
+            NormalizedAction::FileRead {
+                path: "[REDACTED]".into(),
+            },
+            "redacted",
+        ),
+        (
+            "opaque",
+            NormalizedAction::ToolCall {
+                tool: "custom".into(),
+                arguments: Value::Null,
+            },
+            "unknown_operation",
+        ),
+    ] {
+        let id = start(r.b(), &f, "host", name);
+        observe_step(r.b(), &f, &id, "action", a);
+        let result = checkpoint(r.b(), &id, name, RunTermination::Completed);
+        assert_eq!(result["reason"], expected, "{result}");
+    }
+    let id = start(r.b(), &f, "host", "overlap");
+    let a = NormalizedAction::FileRead {
+        path: "tracked.txt".into(),
+    };
+    r.b().handle(propose(&id, "outer", a.clone())).unwrap();
+    observe_step(r.b(), &f, &id, "inner", a.clone());
+    r.b().handle(complete(&id, "outer", a)).unwrap();
+    assert_eq!(
+        checkpoint(r.b(), &id, "parallel", RunTermination::Completed)["reason"],
+        "concurrent_activity"
+    );
+    assert_eq!(
+        checkpoint(r.b(), &id, "cancel", RunTermination::Interrupted)["reason"],
+        "interrupted"
+    );
+    assert!(
+        Store::open(&f.home)
+            .unwrap()
+            .all_lessons()
+            .unwrap()
+            .is_empty()
+    );
+}
+
+#[test]
+fn episode_boundaries_separate_new_tasks_transient_failures_and_changed_checks() {
+    let f = Fixture::new();
+    fs::write(
+        f.repo.join("Makefile"),
+        "default:\n\t@true\nbuild:\n\t@true\n",
+    )
+    .unwrap();
+    support::git(&f.repo, &["add", "Makefile"]);
+    support::git(&f.repo, &["commit", "-m", "build"]);
+    let repo = f.repo.canonicalize().unwrap();
+    let path = repo.join("ignored.txt");
+    let check = "test -e ignored.txt";
+    config(&f, vec![check.into()]);
+    let r = Runtime::new(&f.home);
+    let id = start(r.b(), &f, "host", "boundaries");
+    let first = |key: &str| {
+        observed_shell(r.b(), &f, &id, key, "make");
+        checkpoint(r.b(), &id, key, RunTermination::Completed)
+    };
+    let refresh = |task: &str| {
+        r.b()
+            .handle(AgentEvent::ContextRequested(ContextRequested {
+                hardknock_session_id: id.clone(),
+                task: Some(task.into()),
+            }))
+            .unwrap();
+    };
+    first("a");
+    refresh("new objective");
+    fs::write(&path, "ready").unwrap();
+    observed_shell(r.b(), &f, &id, "b", "make build");
+    assert_eq!(
+        checkpoint(r.b(), &id, "b", RunTermination::Completed)["reason"],
+        "ambiguous_task"
+    );
+    fs::remove_file(&path).unwrap();
+    refresh("second");
+    first("c");
+    fs::write(&path, "ready").unwrap();
+    observed_shell(r.b(), &f, &id, "d", "make");
+    assert_eq!(
+        checkpoint(r.b(), &id, "d", RunTermination::Completed)["reason"],
+        "transient_failure"
+    );
+    fs::remove_file(&path).unwrap();
+    refresh("third");
+    first("e");
+    drop(r);
+    config(&f, vec!["true".into()]);
+    let r = Runtime::new(&f.home);
+    observed_shell(r.b(), &f, &id, "f", "make build");
+    assert_eq!(
+        checkpoint(r.b(), &id, "f", RunTermination::Completed)["reason"],
+        "changed_criteria"
+    );
+    fs::write(f.repo.join("tracked.txt"), "unobserved").unwrap();
+    observed_shell(r.b(), &f, &id, "g", "make build");
+    assert_eq!(
+        checkpoint(r.b(), &id, "g", RunTermination::Completed)["reason"],
+        "unrelated_changes"
+    );
+    assert!(
+        Store::open(&f.home)
+            .unwrap()
+            .all_lessons()
+            .unwrap()
+            .is_empty()
+    );
+}
+
+#[test]
+fn independent_episodes_do_not_share_failures_and_replay_can_contradict() {
+    let f = Fixture::new();
+    for path in ["model.in", "result.txt"] {
+        fs::write(f.repo.join(path), "old\n").unwrap();
+    }
+    support::git(&f.repo, &["add", "."]);
+    support::git(&f.repo, &["commit", "-m", "tracked inputs"]);
+    // A check dependent on ignored state reverses its verdict on the clean reconstruction.
+    fs::write(f.repo.join("ignored.txt"), "local").unwrap();
+    config(
+        &f,
+        vec![
+            "if test -f ignored.txt; then grep -qx new model.in; else grep -qx old model.in; fi"
+                .into(),
+        ],
+    );
+    let r = Runtime::new(&f.home);
+    let session = start(r.b(), &f, "writer", "multiple");
+    let mut ids = Vec::new();
+    for key in ["one", "two"] {
+        r.b()
+            .handle(AgentEvent::ContextRequested(ContextRequested {
+                hardknock_session_id: session.clone(),
+                task: Some(key.into()),
+            }))
+            .unwrap();
+        observed_shell(
+            r.b(),
+            &f,
+            &session,
+            &format!("fail-{key}"),
+            "echo new > result.txt",
+        );
+        let failure = checkpoint(
+            r.b(),
+            &session,
+            &format!("failure-{key}"),
+            RunTermination::Completed,
+        );
+        observed_shell(
+            r.b(),
+            &f,
+            &session,
+            &format!("edit-{key}"),
+            "echo new > model.in",
+        );
+        observed_shell(
+            r.b(),
+            &f,
+            &session,
+            &format!("copy-{key}"),
+            "cp model.in result.txt",
+        );
+        let candidate = checkpoint(
+            r.b(),
+            &session,
+            &format!("success-{key}"),
+            RunTermination::Completed,
+        );
+        assert_eq!(candidate["classification"], "candidate", "{candidate}");
+        assert_eq!(candidate["attempts"].as_array().unwrap().len(), 2);
+        assert_eq!(candidate["attempts"][0], failure["attempts"][0]);
+        ids.push(candidate);
+        for name in ["model.in", "result.txt"] {
+            fs::write(f.repo.join(name), "old\n").unwrap();
+        }
+    }
+    assert_ne!(ids[0]["id"], ids[1]["id"]);
+    assert_ne!(ids[0]["lesson"], ids[1]["lesson"]);
+    let replay = f.cli(
+        &[
+            "experiment",
+            "run",
+            "--lesson",
+            ids[0]["lesson"].as_str().unwrap(),
+        ],
+        0,
+    );
+    assert_eq!(
+        replay["experiment"]["conclusion"], "contradicts_hypothesis",
+        "{replay}"
+    );
+    let inspect = |i: usize| {
+        f.cli(&["episodes", "explain", ids[i]["id"].as_str().unwrap()], 0)["result"].clone()
+    };
+    assert_eq!(inspect(0)["classification"], "contradicted");
+    assert_eq!(inspect(1), ids[1]);
+    assert_eq!(
+        f.cli(&["lessons", "search", "--task", "result.txt"], 0)["report"]["matches"],
+        json!([])
+    );
+    let db = rusqlite::Connection::open(f.home.join("hardknock.db")).unwrap();
+    assert!(
+        db.execute("UPDATE learning_episodes SET data='{}'", [])
+            .is_err()
+    );
+    assert!(db.execute("DELETE FROM learning_episodes", []).is_err());
+}
+
+#[test]
+fn episode_rejects_parallel_sessions_and_environment_changes() {
+    let f = Fixture::new();
+    config(&f, vec!["true".into()]);
+    let r = Runtime::new(&f.home);
+    let a = start(r.b(), &f, "parent", "a");
+    let b = start(r.b(), &f, "child", "b");
+    let pending = NormalizedAction::FileWrite {
+        path: "tracked.txt".into(),
+    };
+    r.b().handle(propose(&a, "pending", pending)).unwrap();
+    let read = NormalizedAction::FileRead {
+        path: "tracked.txt".into(),
+    };
+    observe_step(r.b(), &f, &b, "read", read.clone());
+    assert_eq!(
+        checkpoint(r.b(), &b, "overlap", RunTermination::Completed)["reason"],
+        "concurrent_activity"
+    );
+    let mut proposal = propose(&a, "changed", read.clone());
+    if let AgentEvent::ActionProposed(p) = &mut proposal {
+        p.context.config_changed = true;
+    }
+    r.b()
+        .handle(complete(
+            &a,
+            "pending",
+            NormalizedAction::FileWrite {
+                path: "tracked.txt".into(),
+            },
+        ))
+        .unwrap();
+    r.b().handle(proposal).unwrap();
+    r.b().handle(complete(&a, "changed", read)).unwrap();
+    assert_eq!(
+        checkpoint(r.b(), &a, "changed", RunTermination::Completed)["reason"],
+        "changed_environment"
+    );
+}
+
+#[test]
+fn episode_without_executable_patch_stays_private_and_cannot_replay() {
+    let f = Fixture::new();
+    fs::write(f.repo.join("source"), "old\n").unwrap();
+    support::git(&f.repo, &["add", "source"]);
+    support::git(&f.repo, &["commit", "-m", "source"]);
+    config(&f, vec!["cmp source tracked.txt".into()]);
+    let r = Runtime::new(&f.home);
+    let session = start(r.b(), &f, "editor", "file-events");
+    for path in ["tracked.txt", "source"] {
+        let event = NormalizedAction::FileWrite { path: path.into() };
+        r.b()
+            .handle(propose(&session, path, event.clone()))
+            .unwrap();
+        fs::write(f.repo.join(path), "new\n").unwrap();
+        r.b().handle(complete(&session, path, event)).unwrap();
+        if path == "tracked.txt" {
+            checkpoint(r.b(), &session, "direct", RunTermination::Completed);
+        }
+    }
+    observed_shell(r.b(), &f, &session, "regen", "cp source tracked.txt");
+    let result = checkpoint(r.b(), &session, "corrected", RunTermination::Completed);
+    assert_eq!(result["classification"], "candidate", "{result}");
+    assert_eq!(result["reason"], "no_replay_recipe");
+    assert_eq!(result["replay_available"], false);
+    assert!(result["lesson"].is_null());
+    assert!(
+        Store::open(&f.home)
+            .unwrap()
+            .all_lessons()
+            .unwrap()
+            .is_empty()
+    );
+}
+
+#[test]
+fn episode_insert_failure_rolls_back_the_whole_recording() {
+    let f = Fixture::new();
+    config(&f, vec!["true".into()]);
+    let r = Runtime::new(&f.home);
+    let id = start(r.b(), &f, "host", "interrupted-write");
+    let db = rusqlite::Connection::open(f.home.join("hardknock.db")).unwrap();
+    db.execute_batch("CREATE TRIGGER interrupt_recording BEFORE INSERT ON learning_episodes BEGIN SELECT RAISE(ABORT,'injected failure'); END;").unwrap();
+    let ticket = finish(r.b(), &id);
+    let _ = r.b().flush();
+    drop(r);
+    let reopened = Store::open(&f.home).unwrap();
+    assert_eq!(reopened.bridge_runs(&id).unwrap()[0].status, "failed");
+    let count: i64 = db
+        .query_row(
+            "SELECT COUNT(*) FROM experiences WHERE id=?1",
+            [ticket["experience_id"].as_str().unwrap()],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(count, 0);
+    assert_eq!(
+        reopened.episode_report(None, false).unwrap()["episodes"],
+        json!([])
+    );
+}
+
+#[test]
+fn episode_evaluator_mutation_is_not_attributed_to_the_adapter() {
+    let f = Fixture::new();
+    config(&f, vec!["echo other > tracked.txt".into()]);
+    let r = Runtime::new(&f.home);
+    let id = start(r.b(), &f, "host", "side-effect");
+    observed_shell(r.b(), &f, &id, "edit", "echo new > tracked.txt");
+    assert_eq!(
+        checkpoint(r.b(), &id, "check", RunTermination::Completed)["reason"],
+        "evaluator_mutation"
+    );
+}

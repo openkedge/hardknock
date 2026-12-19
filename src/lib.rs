@@ -20,6 +20,7 @@ pub mod doctor;
 pub mod dojo;
 pub mod economics;
 pub mod effects;
+pub mod episode;
 pub mod epistemic;
 pub mod error;
 pub mod evaluation;

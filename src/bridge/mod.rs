@@ -7,6 +7,6 @@ pub mod engine;
 mod experiments;
 pub mod privacy;
 pub mod protocol;
-mod recording;
+pub(crate) mod recording;
 pub mod transport;
 pub use engine::Bridge;

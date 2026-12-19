@@ -56,6 +56,8 @@ three kinds of corrections between comparable attempts. It recognizes
 specific generated-file edits, pnpm workspace installs and Makefile builds.
 A candidate stays private and out of advice until a controlled experiment
 supports it. A reported success alone never establishes an outcome.
+Inspect [multi-step learning episodes](docs/learning-episodes.md) with
+`hardknock episodes list`.
 
 [Try a real correction and review a team lesson](docs/learning-quickstart.md)
 or [compare upgrade strategies](docs/agent-experiments.md) with

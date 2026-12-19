@@ -1,7 +1,7 @@
 # Developer learning plan
 
 This sequence tracks product readiness separately from the research milestones.
-The baseline is 87ffa4e. Preserve the Rust ledger, paired trials, activation
+M9 builds on 9079dc2. Preserve the Rust ledger, paired trials, activation
 controls, and effect lifecycle. Keep private data in HARDKNOCK_HOME.
 
 | Priority | Step | Acceptance test |
@@ -15,6 +15,7 @@ controls, and effect lifecycle. Keep private data in HARDKNOCK_HOME.
 | P1 | M6 • KedgeSpec | Validate advisory tenets against the local authoring schema. Require an explicit fact binding in the receiving policy. |
 | P1 | M7 • KedgeFlow | Validate a frozen handoff against the receiving protocol. Require independent signing, admission, issuance, dispatch and reconciliation before claiming protected execution. Never convert local authorization into a remote grant. |
 | P1 | M8 • transfer | Compare a fresh consumer with a stateless run and an unrelated negative control, then repeat with real hosts. Report failures and false positives as well as successes. |
+| P0 | M9 • learning episodes | Segment independently checked Bridge attempts, inspect abstentions and compare replay arms in three repository layouts. |
 
 Release gates use the [existing runbook](release-candidate-runbook.md) and
 [production validation](production-validation.md). Passing a local fixture
@@ -46,3 +47,8 @@ does not qualify a live host, confer execution authority, or publish a release.
   Capture results with `--json`. Track repeat failure, unrelated-file matches
   and cross-repository matches separately. This case tests the mechanism.
   It cannot estimate how often agents improve in real repositories.
+- **M9.** [Learning episodes](learning-episodes.md) link recorded checkpoints,
+  typed observations and optional controlled reconstruction. Three tracked
+  copy workflows passed locally. Hosts must expose intermediate run boundaries.
+  Arbitrary patches, unobserved writers and human or nested actor attribution
+  remain unqualified.

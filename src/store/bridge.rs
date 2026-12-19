@@ -178,6 +178,7 @@ impl Store {
         experience: &crate::experience::Experience,
         session: &str,
         run: &RunRecord,
+        checkpoint: crate::episode::Checkpoint,
     ) -> Result<()> {
         let tx = rusqlite::Transaction::new_unchecked(
             &self.connection,
@@ -192,6 +193,7 @@ impl Store {
             .as_str()
             .map(str::to_owned);
         self.save_bridge_run(session, &run)?;
+        self.insert_episode(&tx, session, experience, checkpoint)?;
         tx.commit()?;
         Ok(())
     }

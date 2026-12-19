@@ -53,7 +53,7 @@ pub struct GeneratedFile;
 pub struct PackageManager;
 pub struct BuildSystem;
 
-fn relative_file(path: &str) -> bool {
+pub(crate) fn relative_file(path: &str) -> bool {
     path.len() <= 200
         && path.split('/').all(|part| {
             !part.is_empty()
@@ -122,6 +122,7 @@ fn command(exp: &Experience) -> Option<&str> {
         || !exp.perturbations.is_empty()
         || !exp.relations.is_empty()
         || exp.goal.trim().is_empty()
+        || exp.goal == crate::episode::UNKNOWN_TASK
         || exp.goal.contains("[REDACTED]")
         || exp.goal.contains("…[truncated]")
         || exp.starting_state.git_commit == "unversioned"
@@ -211,7 +212,10 @@ impl ReflectionProvider for CorrectionReflection<'_> {
 }
 
 pub(crate) fn discover(store: &Store, corrected: &Experience) -> Result<Option<Lesson>> {
-    if corrected.outcome != Outcome::Success || command(corrected).is_none() {
+    if corrected.outcome != Outcome::Success
+        || command(corrected).is_none()
+        || store.has_episode_lesson(&corrected.id)?
+    {
         return Ok(None);
     }
     let Some(failed) = store.previous_attempt(corrected)? else {
