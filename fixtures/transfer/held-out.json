@@ -1,0 +1,20 @@
+[
+{"id":"ledger-wire","kind":"generated","output":"proto/__generated__/ledger.kt","input":"proto/templates/ledger.mustache","task":"Regenerate ledger messages","query":"Support decimal fields in ledger messages","applicable":true},
+{"id":"tenant-policy","kind":"generated","output":"tenants/eu/generated/policy.toml","input":"tenants/eu/templates/policy.src","task":"Rotate policy dates","query":"Please revise tenants/eu/generated/policy.toml.","task_only":true,"applicable":true},
+{"id":"auth-schema","kind":"generated","output":"auth/gen/schema.graphql","input":"auth/template/schema.txt","task":"Expose auth metadata","query":"Make the additional field visible in a second checkout","change":"bound_clone","applicable":true},
+{"id":"toolchain-spec","kind":"generated","output":"build/out/settings.ini","input":"build/source/settings.blueprint","task":"Update compiler settings","query":"Activate the compiler profile","applicable":true},
+{"id":"ambiguous-schema","kind":"generated","output":"gen/schema.json","input":"templates/schema.proto","task":"Refresh data model","query":"Compare gen/schema.json with gen/schema.xml","task_only":true,"applicable":true},
+{"id":"manual-example","kind":"generated","output":"generated/example.ts","input":"template/example.in","proposal":"examples/example.ts","task":"Rewrite generated/example.ts","query":"Rewrite generated/example.ts","applicable":false},
+{"id":"other-tenant","kind":"generated","output":"east/generated/env.yml","input":"east/templates/env.tpl","proposal":"west/generated/env.yml","task":"Align east config","query":"Adjust the west tenant","applicable":false},
+{"id":"vendored-source","kind":"generated","output":"vendor/gen/wire.h","input":"vendor/templates/wire.inc","task":"Refresh C API","query":"Change vendor/gen/wire.h","change":"drift","applicable":false},
+{"id":"same-name-unbound","kind":"generated","output":"gen/receipt.cs","input":"templates/receipt.t4","task":"Rebuild receipt","query":"Refresh receipt","change":"unbound_clone","applicable":false},
+{"id":"renderer-assets","kind":"make","value":"sprites","task":"Package render assets","query":"Perform a clean-up of the renderer","applicable":true},
+{"id":"portable-agent","kind":"make","value":"daemon","task":"Make the background agent","query":"Package the agent in a reviewed checkout","change":"bound_clone","applicable":true},
+{"id":"deployment-bundle","kind":"make","value":"bundle","task":"Build deployment bundle","query":"Package for staging","task_only":true,"applicable":true},
+{"id":"same-make-foreign","kind":"make","value":"archive","task":"Create release tarball","query":"Create release tarball","change":"foreign","applicable":false},
+{"id":"lint-instead","kind":"make","value":"editor","task":"Compile the editor","query":"Compile the editor","proposal":"make lint","applicable":false},
+{"id":"workspace-design","kind":"workspace","value":"ui","installer":"yarn install","task":"Prepare design system","query":"Prepare design system","applicable":true},
+{"id":"workspace-frozen","kind":"workspace","value":"worker","installer":"npm ci","task":"Bootstrap job workers","query":"Bootstrap job workers","ignore":true,"applicable":true},
+{"id":"package-fork","kind":"workspace","value":"gateway","installer":"npm install","task":"Install gateway","query":"Install gateway","change":"foreign","applicable":false},
+{"id":"stable-default","kind":"make","value":"symbols","task":"Export symbols","query":"Export symbols","change":"no_failure","applicable":false}
+]

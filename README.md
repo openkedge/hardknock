@@ -6,6 +6,10 @@ Hardknock learns from a failed attempt, a correction and an independent
 check. After a controlled comparison supports the correction, another
 session can receive the lesson before repeating the mistake.
 
+In [18 held-out simulations](docs/experience-transfer-evaluation.md),
+Hardknock completed 13 tasks, a stateless reader completed 7 and a
+curated static guide completed 17. Live-agent improvement remains unverified.
+
 <p align="center">
   <img src="hardknock-murph.png" alt="Murph, the Hardknock axolotl, holding a wrench and an experiment checklist" width="200">
 </p>

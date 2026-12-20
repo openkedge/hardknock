@@ -13,6 +13,22 @@ See the [correction walkthrough](learning-quickstart.md) for
 `lessons review`, `lessons export` and KedgeSpec output. See
 [KedgeFlow](kedgeflow.md) for `effect kedgeflow`.
 
+## Transfer evaluation
+
+```text
+hardknock benchmark transfer
+hardknock benchmark transfer --suite deterministic
+hardknock benchmark transfer --suite held-out
+hardknock benchmark transfer --suite live [--live-evidence FILE]
+hardknock benchmark transfer --report
+```
+
+The original command retains the single-task result. See the
+[experience transfer evaluation](experience-transfer-evaluation.md)
+for the four-arm offline suites, combined JSON report and live evidence
+format. The live option inventories executable availability and can score
+separately collected observations. It never starts an agent.
+
 ## Quiet learning
 
 ```text

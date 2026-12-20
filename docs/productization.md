@@ -1,7 +1,7 @@
 # Developer learning plan
 
 This sequence tracks product readiness separately from the research milestones.
-M9 through M12 build on 9079dc2. Preserve the Rust ledger, paired trials, activation
+M9 through M13 build on 9079dc2. Preserve the Rust ledger, paired trials, activation
 controls, and effect lifecycle. Keep private data in HARDKNOCK_HOME.
 
 | Priority | Step | Acceptance test |
@@ -19,6 +19,7 @@ controls, and effect lifecycle. Keep private data in HARDKNOCK_HOME.
 | P0 | M10 • structural retrieval | Require explicit checkout review, bounded advice and zero hard-scope activations on the local negative controls. |
 | P0 | M11 • quiet learning | Connect a managed host, approve trusted verification, consolidate review items and reverse setup without losing evidence. |
 | P0 | M12 • team learning | Review a portable advisory across two private homes and clones. Require explicit approval, local facts, scoped delivery and revocation. |
+| P0 | M13 • empirical evaluation | Compare four arms on separate development and held-out tasks. Report measured outcomes, scope misses, costs and live qualification status. |
 
 Release gates use the [existing runbook](release-candidate-runbook.md) and
 [production validation](production-validation.md). Passing a local fixture
@@ -70,3 +71,7 @@ does not qualify a live host, confer execution authority, or publish a release.
   independently replayed correction, Bridge delivery, negative controls,
   changed revisions, contradiction and withdrawal. Reported observations
   cannot promote another checkout's evidence.
+- **M13.** The [paired transfer evaluation](experience-transfer-evaluation.md)
+  records 36 scenarios and four simulated arms. On held-out tasks the
+  scoped reader beat stateless recall and trailed both informed baselines.
+  Cross-host model qualification remains open.

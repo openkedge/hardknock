@@ -121,8 +121,17 @@ pub enum EpisodeCommand {
 }
 #[derive(Debug, Subcommand)]
 pub enum BenchmarkCommand {
-    /// Compare stateless and advised consumers on a generated-file task.
-    Transfer,
+    /// Run the original demo, a four-arm offline suite or a live readiness inventory.
+    Transfer {
+        #[arg(long, value_enum, conflicts_with = "report")]
+        suite: Option<super::transfer::Suite>,
+        /// Score separately collected, de-identified paired observations. Never launches an agent.
+        #[arg(long, requires = "suite")]
+        live_evidence: Option<PathBuf>,
+        /// Run both offline suites and inventory live host availability without launching agents.
+        #[arg(long)]
+        report: bool,
+    },
     TransactionalEffects {
         #[arg(long)]
         output: Option<PathBuf>,

@@ -37,6 +37,7 @@ pub mod setup;
 mod sharing;
 mod team;
 pub(crate) mod tools;
+mod transfer;
 use resilience::{ChaosCommand, EnvelopeCommand, RecoveryCommand, ReflexCommand, SkillCommand};
 
 use crate::{
@@ -935,6 +936,11 @@ impl Response {
             Self::Experimentation { result } => result.exit_code(),
             Self::Resilience { result } => result.exit_code(),
             Self::Maintenance { result }
+                if result["kind"] == "experience_transfer_v1" && result["status"] == "partial" =>
+            {
+                2
+            }
+            Self::Maintenance { result }
                 if result["kind"] == "doctor" && result["strict"] == true =>
             {
                 result["report"]["exit_code"]
@@ -1582,13 +1588,19 @@ pub async fn execute(cli: &Cli, cancel: &Cancellation) -> Result<Response> {
     if matches!(cli.command, Commands::Demo) {
         return demo::run(cancel, false).await;
     }
-    if matches!(
-        cli.command,
-        Commands::Benchmark {
-            command: development::BenchmarkCommand::Transfer
+    if let Commands::Benchmark {
+        command:
+            development::BenchmarkCommand::Transfer {
+                suite,
+                report,
+                live_evidence,
+            },
+    } = &cli.command
+    {
+        if suite.is_none() && !report {
+            return demo::run(cancel, true).await;
         }
-    ) {
-        return demo::run(cancel, true).await;
+        return transfer::run(*suite, live_evidence.as_deref(), cancel).await;
     }
     let raw_home = cli
         .home

@@ -1,0 +1,20 @@
+[
+{"id":"sdk-refresh","kind":"generated","output":"generated/client.py","input":"templates/client.j2","task":"Update generated/client.py for v2","query":"Refresh our Python SDK","applicable":true},
+{"id":"site-config","kind":"generated","output":"site/gen/site.yaml","input":"site/template/site.in","task":"Change the site title","query":"Regenerate site/gen/site.yaml please","task_only":true,"applicable":true},
+{"id":"billing-types","kind":"generated","output":"billing/generated/types.ts","input":"billing/templates/types.tpl","task":"Publish billing types","query":"Update generated types in the new checkout","change":"bound_clone","applicable":true},
+{"id":"plugin-stub","kind":"generated","output":"gen/plugin.go","input":"templates/plugin.in","task":"Refresh plugin bindings","query":"Change the plugin surface","ignore":true,"applicable":true},
+{"id":"unstated-target","kind":"generated","output":"gen/mobile.swift","input":"template/mobile.stencil","task":"Generate mobile SDK","query":"Add support for iOS pagination","task_only":true,"applicable":true},
+{"id":"new-convention","kind":"generated","output":"compiled/route.json","input":"spec/route.source","task":"Edit route specs","query":"Add a route","applicable":true},
+{"id":"sibling-client","kind":"generated","output":"api/generated/client.rs","input":"api/templates/client.in","proposal":"tools/generated/client.rs","task":"Rebuild API client","query":"Change api/generated/client.rs","applicable":false},
+{"id":"removed-generator","kind":"generated","output":"generated/flags.yaml","input":"templates/flags.in","task":"Update generated flags","query":"Revise generated/flags.yaml","change":"drift","applicable":false},
+{"id":"foreign-sdk","kind":"generated","output":"generated/sdk.rb","input":"templates/sdk.erb","task":"Publish the Ruby SDK","query":"Publish the Ruby SDK","change":"foreign","applicable":false},
+{"id":"default-draft","kind":"make","value":"site","task":"Build the preview","query":"Assemble the public site","applicable":true},
+{"id":"binary-release","kind":"make","value":"server","task":"Compile the server","query":"Compile the server","task_only":true,"applicable":true},
+{"id":"cleanup","kind":"make","value":"module","task":"Build the module","query":"Build the module","proposal":"make clean","applicable":false},
+{"id":"new-default","kind":"make","value":"library","task":"Produce a library","query":"Build the library","change":"drift","applicable":false},
+{"id":"retired-build","kind":"make","value":"docs","task":"Build documentation","query":"Compile the docs","change":"retired","applicable":false},
+{"id":"workspace-root","kind":"workspace","value":"core","installer":"npm install","task":"Install core dependencies","query":"Install core dependencies","applicable":true},
+{"id":"workspace-ci","kind":"workspace","value":"ci","installer":"npm ci","task":"Install locked dependencies","query":"Prepare CI dependencies","applicable":true},
+{"id":"workspace-removed","kind":"workspace","value":"web","installer":"yarn install","task":"Bootstrap web","query":"Bootstrap web","change":"drift","applicable":false},
+{"id":"already-correct","kind":"make","value":"manual","task":"Render manual","query":"Render manual","change":"no_failure","applicable":false}
+]
