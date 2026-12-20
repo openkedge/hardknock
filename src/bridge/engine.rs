@@ -1631,10 +1631,25 @@ impl Bridge {
                         let lessons = self.cache.read().expect("cache lock").retrieve(
                             &context,
                             &s.task,
-                            action.into_iter().collect(),
+                            action.iter().cloned().collect(),
                         );
-                        let response =
-                            context_response(&s.id, &lessons, &self.context_config(&s.agent.name)?);
+                        let config = self.context_config(&s.agent.name)?;
+                        let mut response = context_response(&s.id, &lessons, &config);
+                        if let Some(action) = action
+                            && lessons.is_empty()
+                            && config.max_context_lessons > 0
+                        {
+                            let query = crate::retrieval::QueryContext::new(
+                                &context,
+                                &s.task,
+                                vec![action],
+                            );
+                            if let Some(item) =
+                                Store::open(&self.home)?.team_advisory(&query, false)?
+                            {
+                                response.add_team_advisory(&item, config.max_context_bytes)?;
+                            }
+                        }
                         s.delivered = lessons
                             .into_iter()
                             .filter(|l| {
@@ -1913,7 +1928,7 @@ impl Bridge {
                     if runtime_context.operational_knowledge.is_some() || runtime_context.team.is_some() {
                         runtime_evaluation=crate::runtime::DeterministicRuntimeController::with_config(self.config.runtime.policy_config())?.evaluate(&runtime_context)?;
                     }
-                    let decision = bridge_decision_from_runtime(&runtime_evaluation,self.config.runtime.mode);
+                    let decision=self.action_response(&knowledge_store,&proposed,&runtime_context,&runtime_evaluation)?;
                     let runtime_record=crate::runtime::RuntimeDecisionRecord {
                         id: RuntimeDecisionId::new(),
                         session_id: runtime_context.session_id.clone(),
@@ -2322,6 +2337,78 @@ impl Bridge {
         drop(sessions);
         drop(admissions);
         result
+    }
+    // Add a separate advisory only after the controller and all authority
+    // checks. The persisted runtime decision and any warning remain intact.
+    fn action_response(
+        &self,
+        store: &Store,
+        proposed: &ActionProposed,
+        context: &crate::runtime::RuntimeDecisionContext,
+        evaluation: &crate::runtime::RuntimeDecisionEvaluation,
+    ) -> Result<ActionDecision> {
+        use crate::runtime::{GovernanceDisposition, RuntimeAutonomy, RuntimeDecision};
+        let decision = bridge_decision_from_runtime(evaluation, self.config.runtime.mode);
+        // The runtime may reduce a low-risk warning to Continue, or be in
+        // observe mode. Neither disposition can waive a local approval gate.
+        let policy = &context.capability_context.governance;
+        if policy.approval_required
+            && !matches!(
+                decision,
+                ActionDecision::Block { .. } | ActionDecision::RequireApproval { .. }
+            )
+        {
+            return Ok(ActionDecision::RequireApproval {
+                reason: policy
+                    .approval_reason
+                    .clone()
+                    .unwrap_or_else(|| "Local policy requires approval".into()),
+                evidence: vec![],
+            });
+        }
+        let RuntimeDecision::Act(act) = &evaluation.decision else {
+            return Ok(decision);
+        };
+        let eligible_action = match &proposed.action {
+            NormalizedAction::FileWrite { .. } => true,
+            NormalizedAction::Shell { cwd, .. } => {
+                Path::new(cwd) == context.query_context.environment.cwd
+            }
+            _ => false,
+        };
+        if !matches!(decision, ActionDecision::Continue)
+            || !eligible_action
+            || !proposed.context.can_intercept
+            || proposed.context.config_changed
+            || self.config.runtime.mode == RuntimeAutonomy::Observe
+            || context.team.is_some()
+            || context.operational_knowledge.is_some()
+            || !context.relevant_experience.lessons.is_empty()
+            || !evaluation.blockers.is_empty()
+            || evaluation.governance != GovernanceDisposition::RuntimeRecommendation
+        {
+            return Ok(decision);
+        }
+        let Some(item) = store.team_advisory(&context.query_context, false)? else {
+            return Ok(decision);
+        };
+        let cfg = self.context_config(&context.agent.kind)?;
+        let warning = act.warning.as_deref().unwrap_or_default();
+        let advisory = ActionDecision::Advise {
+            message: format!("{warning} Team advisory only. {}", item.recommendation)
+                .trim()
+                .into(),
+            evidence: vec![EvidenceRef {
+                kind: "team_advisory".into(),
+                id: item.digest,
+            }],
+        };
+        if cfg.max_context_lessons == 0
+            || serde_json::to_vec(&advisory)?.len() > cfg.max_context_bytes
+        {
+            return Ok(decision);
+        }
+        Ok(advisory)
     }
     fn context_config(&self, agent: &str) -> Result<super::config::BridgeConfig> {
         let mut config = self.config.bridge.clone();

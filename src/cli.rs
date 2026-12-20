@@ -29,6 +29,7 @@ pub mod learning;
 pub(crate) mod maintenance;
 pub mod mcp;
 mod plan;
+mod portable;
 mod predictive;
 mod resilience;
 pub(crate) mod runtime;
@@ -574,6 +575,11 @@ pub enum EpisodeCommand {
 
 #[derive(Debug, Subcommand)]
 pub enum LessonCommand {
+    /// Exchange reviewed non-executable guidance through Git.
+    Team {
+        #[command(subcommand)]
+        command: portable::Command,
+    },
     /// Review and bind a supported correction to the selected local checkout.
     Bind(crate::store::BindingRequest),
     /// Remove this checkout's private mapping.
@@ -846,6 +852,7 @@ pub enum Response {
     LessonSearch {
         query: Box<QueryContext>,
         report: RetrievalReport,
+        team_advisory: Option<crate::store::Advisory>,
         federated: Vec<crate::federation::FederatedObject>,
     },
     Why {
@@ -1173,7 +1180,10 @@ impl Response {
                 )?;
             }
             Self::LessonSearch {
-                report, federated, ..
+                report,
+                federated,
+                team_advisory,
+                ..
             } => {
                 for retrieved in &report.matches {
                     writeln!(
@@ -1193,7 +1203,13 @@ impl Response {
                     }
                     writeln!(stdout, "  Prefer: {:?}", retrieved.lesson.prefer)?;
                 }
-                if report.matches.is_empty() {
+                if let Some(item) = team_advisory {
+                    writeln!(
+                        stdout,
+                        "TEAM · ADVISORY · {} · {}",
+                        item.id, item.recommendation
+                    )?;
+                } else if report.matches.is_empty() {
                     writeln!(stdout, "No applicable Lessons.")?;
                 }
                 for excluded in &report.excluded {
@@ -1752,6 +1768,16 @@ pub async fn execute(cli: &Cli, cancel: &Cancellation) -> Result<Response> {
             }
         }
     }
+    let team_root = if matches!(
+        cli.command,
+        Commands::Lesson {
+            command: LessonCommand::Team { .. }
+        }
+    ) {
+        Some(portable::checkout(&cli.repo, &home)?)
+    } else {
+        None
+    };
     let store = Store::open(&home)?;
     if let Commands::Storage { command } = &cli.command {
         return Ok(Response::Maintenance {
@@ -2257,6 +2283,11 @@ pub async fn execute(cli: &Cli, cancel: &Cancellation) -> Result<Response> {
             },
         }),
         Commands::Lesson { command } => match command {
+            LessonCommand::Team { command } => portable::execute(
+                &store,
+                team_root.as_deref().expect("team checkout validated"),
+                command,
+            ),
             LessonCommand::Review { id, format } => sharing::share(&store, id, *format, None),
             LessonCommand::Export { id, format, review } => {
                 sharing::share(&store, id, *format, Some(review))
@@ -2323,6 +2354,7 @@ pub async fn execute(cli: &Cli, cancel: &Cancellation) -> Result<Response> {
                 }
                 .retrieve(&query)?;
                 Ok(Response::LessonSearch {
+                    team_advisory: store.team_advisory(&query, !report.matches.is_empty())?,
                     query: Box::new(query),
                     report,
                     federated: if *include_federated {

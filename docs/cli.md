@@ -39,6 +39,24 @@ retrieval](structural-retrieval.md) for private mappings. A verification
 digest approves future checks in the live checkout. A trial digest matches
 the exact reviewed comparison requested by the user. The two are independent.
 
+## Team learning through Git
+
+```text
+hardknock lessons team review LESSON [--include-selectors]
+hardknock lessons team export LESSON [--include-selectors] --review DIGEST
+hardknock lessons team inspect FILE
+hardknock lessons team plan FILE --repository NAME --category CATEGORY [--source DIGEST]
+hardknock lessons team import FILE --repository NAME --category CATEGORY [--source DIGEST] --approve DIGEST
+hardknock lessons team list
+hardknock lessons team feedback TEAM_ID OUTCOME [--lesson LOCAL_ID]
+hardknock lessons team observations FILE REPORT...
+hardknock lessons team revoke TEAM_ID
+```
+
+Use plain filenames under `.hardknock/lessons/`. The [two-clone
+walkthrough](team-learning.md) covers the v2 schema, categories, feedback
+and local trust. The original v1 export remains available for human review.
+
 ## Installation and lifecycle
 
 ```text

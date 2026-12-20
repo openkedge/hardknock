@@ -833,3 +833,34 @@ pub fn context_response(
         relevant_experience: briefs,
     }
 }
+
+// Team imports have no local confidence or evidence count. Do not turn
+// them into a Lesson, a lesson application, or input to the controller.
+impl SessionStartResponse {
+    pub(crate) fn add_team_advisory(
+        &mut self,
+        item: &crate::store::Advisory,
+        budget: usize,
+    ) -> Result<()> {
+        let previous = self.context_document.clone();
+        let document = self.context_document.get_or_insert_default();
+        document.push_str(&format!(
+            "\n## Team advisory only\n\n{}\n\nReviewed revision {} · {}\n",
+            item.recommendation, item.revision, item.digest
+        ));
+        self.relevant_experience.push(ExperienceBrief {
+            id: item.id.clone(),
+            kind: "team_advisory".into(),
+            summary: item.recommendation.clone(),
+            confidence: 0.,
+            relevance: 1.,
+            scope: "Reviewed checkout and exact action".into(),
+            evidence_count: 0,
+        });
+        if serde_json::to_vec(self)?.len() > budget {
+            self.context_document = previous;
+            self.relevant_experience.pop();
+        }
+        Ok(())
+    }
+}

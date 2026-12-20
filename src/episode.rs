@@ -166,10 +166,21 @@ fn redacted(s: &str) -> bool {
 // Open each component from its parent. Neither Git nor the adapter may
 // redirect a content read through a symlink or a special file.
 pub(crate) fn bounded_file(root: &Path, path: &str, max: u64) -> Option<Vec<u8>> {
-    use rustix::fs::{Mode, OFlags, open, openat};
     if !relative_file(path) {
         return None;
     }
+    read_beneath(root, path, max)
+}
+
+pub(crate) fn team_document(root: &Path, name: &str) -> Option<Vec<u8>> {
+    if !relative_file(name) || name.contains('/') || !name.ends_with(".json") {
+        return None;
+    }
+    read_beneath(root, &format!(".hardknock/lessons/{name}"), 16384)
+}
+
+fn read_beneath(root: &Path, path: &str, max: u64) -> Option<Vec<u8>> {
+    use rustix::fs::{Mode, OFlags, open, openat};
     let flags = OFlags::RDONLY | OFlags::NOFOLLOW | OFlags::CLOEXEC | OFlags::NONBLOCK;
     let mut fd = open(root, flags | OFlags::DIRECTORY, Mode::empty()).ok()?;
     let mut parts = path.split('/').peekable();

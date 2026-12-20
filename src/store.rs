@@ -53,6 +53,8 @@ mod curriculum;
 mod development;
 pub use bindings::BindingRequest;
 mod episodes;
+mod portable;
+pub use portable::Advisory;
 mod quiet;
 pub use quiet::{LearningMode, ReviewAction};
 mod learning;
@@ -68,7 +70,7 @@ pub use learning::{LessonQuery, LessonStore, LessonSummary};
 pub use tools::ToolStore;
 
 /// Schema version produced by all migrations compiled into this binary.
-pub const LATEST_SCHEMA_VERSION: i64 = 34;
+pub const LATEST_SCHEMA_VERSION: i64 = 35;
 
 pub(crate) const HOME_ENTRIES: &[&str] = &[
     "hardknock.db",
@@ -372,8 +374,12 @@ impl Store {
             tx.execute_batch(include_str!("../migrations/033_lesson_bindings.sql"))?;
             tx.execute("INSERT INTO schema_migrations(version) VALUES (33)", [])?;
         }
-        if version < LATEST_SCHEMA_VERSION {
+        if version < 34 {
             tx.execute_batch(include_str!("../migrations/034_quiet_learning.sql"))?;
+            tx.execute("INSERT INTO schema_migrations(version) VALUES (34)", [])?;
+        }
+        if version < LATEST_SCHEMA_VERSION {
+            tx.execute_batch(include_str!("../migrations/035_portable_lessons.sql"))?;
             tx.execute(
                 "INSERT INTO schema_migrations(version) VALUES (?1)",
                 [LATEST_SCHEMA_VERSION],

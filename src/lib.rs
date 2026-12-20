@@ -37,6 +37,7 @@ pub mod learning_loop;
 pub mod lesson;
 pub mod mcp;
 pub mod perturbation;
+pub mod portable;
 pub mod predictive;
 pub mod process;
 pub mod reconciliation;

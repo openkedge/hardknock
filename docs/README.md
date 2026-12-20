@@ -50,7 +50,7 @@ Start with the [root README](../README.md) for a runnable example and current st
 | --- | --- |
 | Composition | [Overview](composition.md) · [Contracts](composition-contracts.md) · [Capabilities](composition-capabilities.md) · [Effects](composition-effects.md) · [Recovery](composition-recovery.md) · [Sequence invariants](sequence-invariants.md) · [Plan validity](plan-validity.md) |
 | Agents and Bridge | [Agent integrations and generic MCP](integrations.md) · [Portable agent contract](agent-experience-contract.md) · [Bridge protocol](bridge-protocol.md) · [Compatibility matrix](compatibility-matrix.md) · [Claude](integrations/claude.md) · [Codex](integrations/codex.md) · [Hermes](integrations/hermes.md) · [OpenClaw](integrations/openclaw.md) |
-| Sharing | [Federation](federation.md) · [Team governance](team-governance.md) · [Handoffs](team-handoffs.md) · [Review gates](team-review.md) |
+| Sharing | [Team learning through Git](team-learning.md) · [Federation](federation.md) · [Team governance](team-governance.md) · [Handoffs](team-handoffs.md) · [Review gates](team-review.md) |
 
 ## Progress and evidence
 

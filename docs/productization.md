@@ -1,7 +1,7 @@
 # Developer learning plan
 
 This sequence tracks product readiness separately from the research milestones.
-M9 through M11 build on 9079dc2. Preserve the Rust ledger, paired trials, activation
+M9 through M12 build on 9079dc2. Preserve the Rust ledger, paired trials, activation
 controls, and effect lifecycle. Keep private data in HARDKNOCK_HOME.
 
 | Priority | Step | Acceptance test |
@@ -18,6 +18,7 @@ controls, and effect lifecycle. Keep private data in HARDKNOCK_HOME.
 | P0 | M9 • learning episodes | Segment independently checked Bridge attempts, inspect abstentions and compare replay arms in three repository layouts. |
 | P0 | M10 • structural retrieval | Require explicit checkout review, bounded advice and zero hard-scope activations on the local negative controls. |
 | P0 | M11 • quiet learning | Connect a managed host, approve trusted verification, consolidate review items and reverse setup without losing evidence. |
+| P0 | M12 • team learning | Review a portable advisory across two private homes and clones. Require explicit approval, local facts, scoped delivery and revocation. |
 
 Release gates use the [existing runbook](release-candidate-runbook.md) and
 [production validation](production-validation.md). Passing a local fixture
@@ -63,5 +64,9 @@ does not qualify a live host, confer execution authority, or publish a release.
 - **M11.** [Quiet learning](quiet-learning.md) adds private modes, check
   approvals, grouped review and trial previews. A temporary home and
   simulated Claude executable exercise the two-command connection path.
-  Host compatibility, additional team consumption and comparative live
-  qualification remain separate work.
+  Host compatibility and comparative live qualification remain separate work.
+- **M12.** [Team learning](team-learning.md) separates a reviewed Git
+  document from checkout-specific trust. The offline test covers an
+  independently replayed correction, Bridge delivery, negative controls,
+  changed revisions, contradiction and withdrawal. Reported observations
+  cannot promote another checkout's evidence.

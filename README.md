@@ -66,6 +66,11 @@ and `hardknock connections`. Use `hardknock learning mode off` to disable
 correction learning or `hardknock disconnect` to remove managed integration
 and keep the ledger.
 
+**Share through Git.** Use [team learning](docs/team-learning.md) to
+review a sanitized correction in one clone and approve it in another.
+Each recipient chooses which documents to trust. Team guidance stays
+advisory and the private ledger stays local.
+
 **Limits.** Worktrees share host resources. Only run trusted code. Live
 cross-host transfer remains unqualified. See the [integration guide](docs/integrations.md),
 [learning episodes](docs/learning-episodes.md), [structural retrieval](docs/structural-retrieval.md)

@@ -124,7 +124,7 @@ impl CommandFamily {
             },
         )
     }
-    fn canonical(self) -> &'static str {
+    pub(crate) fn canonical(self) -> &'static str {
         match self {
             Self::Make => "make",
             Self::MakeBuild => "make build",

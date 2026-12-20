@@ -18,7 +18,7 @@ fn invalid(reason: &str) -> Error {
     Error::InvalidInput(reason.into())
 }
 
-fn origin(root: &Path) -> Option<String> {
+pub(super) fn origin(root: &Path) -> Option<String> {
     let remotes = git(root, &["remote"])?;
     if !remotes.lines().any(|name| name == "origin") {
         return Some("absent".into());

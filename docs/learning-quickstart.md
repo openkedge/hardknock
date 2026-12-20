@@ -97,7 +97,8 @@ reviewer identity. A new revision or different format needs a new review.
 Only active, experimentally supported detected corrections can be exported.
 The projection uses fixed language and omits shell scripts, filenames,
 agent identities, raw logs, repository paths and private evidence IDs.
-Team JSON is for people to review in Git. Hardknock never executes or
+This v1 team JSON is for people to review in Git. For opt-in consumption
+in a different clone, use the [v2 team workflow](team-learning.md). Hardknock never executes or
 automatically trusts files from a checkout. Keep the private ledger outside Git.
 
 For KedgeSpec, repeat both commands with `--format kedgespec`. Save the
