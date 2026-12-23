@@ -1882,3 +1882,151 @@ fn quiet_verification_is_explicit_revocable_and_invalidated_by_marker_changes() 
             .is_empty()
     );
 }
+
+#[test]
+fn checked_copy_and_scoped_context_agree_across_cli_and_bridge() {
+    use hardknock::applicability::ActionHint;
+    let f = Fixture::new();
+    let output = "north/dist/client.ts";
+    let other = "south/dist/client.ts";
+    let source = "north/models/wire.def";
+    for path in [output, other, source] {
+        fs::create_dir_all(f.repo.join(path).parent().unwrap()).unwrap();
+        fs::write(f.repo.join(path), "old\n").unwrap();
+    }
+    support::git(&f.repo, &["add", "."]);
+    support::git(&f.repo, &["commit", "-m", "artifacts"]);
+    let train = |path: &str, status| {
+        f.cli(
+            &[
+                "run",
+                "--script",
+                &format!("echo revised > {path}"),
+                "--check",
+                &format!("cp {source} {output} && grep -qx revised {output}"),
+                "--with-experience",
+                "Publish client definitions",
+            ],
+            status,
+        )
+    };
+    train(output, 1);
+    let result = train(source, 0);
+    let lesson = result["lesson"]["id"].as_str().unwrap();
+    assert_eq!(result["lesson"]["status"], "candidate");
+    assert_eq!(
+        f.cli(&["lessons", "search", "--target", output], 0)["report"]["matches"],
+        json!([])
+    );
+    f.cli(&["experiment", "run", "--lesson", lesson], 0);
+    let r = Runtime::new(&f.home);
+    let session = start(r.b(), &f, "reader", "read");
+    let task = format!("Compare {output} and {other}");
+    let query = |action| {
+        r.b()
+            .handle(AgentEvent::ContextRequested(ContextRequested {
+                hardknock_session_id: session.clone(),
+                task: Some(task.clone()),
+                action,
+            }))
+            .unwrap()
+    };
+    let search = |opts: &[&str]| {
+        f.cli(
+            &[&["lessons", "search", "--task", &task][..], opts].concat(),
+            0,
+        )["report"]
+            .clone()
+    };
+    assert_eq!(search(&[])["excluded"][0]["code"], "ambiguous_target");
+    assert_eq!(query(None)["needs_context"], "ambiguous_target");
+    let resolve = |component: Option<&str>| {
+        Some(ActionHint::ResolveEdit {
+            component: component.map(String::from),
+            active_files: vec![],
+        })
+    };
+    assert_eq!(
+        query(resolve(Some("north")))["relevant_experience"][0]["id"],
+        lesson
+    );
+    assert_eq!(
+        search(&["--component", "north"])["matches"][0]["lesson"]["id"],
+        lesson
+    );
+    assert_eq!(
+        search(&["--active-file", output])["matches"][0]["lesson"]["id"],
+        lesson
+    );
+    assert_eq!(search(&["--active-file", other])["matches"], json!([]));
+    assert_eq!(query(resolve(None))["needs_context"], "ambiguous_target");
+    observe_step(
+        r.b(),
+        &f,
+        &session,
+        "inspect",
+        NormalizedAction::FileRead {
+            path: output.into(),
+        },
+    );
+    assert_eq!(query(resolve(None))["relevant_experience"][0]["id"], lesson);
+    let edit = |p: &str| {
+        Some(ActionHint::Edit {
+            target: p.into(),
+            component: None,
+        })
+    };
+    assert_eq!(query(edit(other))["relevant_experience"], json!([]));
+    assert_eq!(query(edit(output))["relevant_experience"][0]["id"], lesson);
+    fs::write(f.repo.join(source), "dirty\n").unwrap();
+    // Read-only CLI search already refuses dirty checkouts at capture.
+    assert_eq!(
+        f.command()
+            .args(["lessons", "search", "--target", output])
+            .output()
+            .unwrap()
+            .status
+            .code(),
+        Some(5)
+    );
+    assert_eq!(query(edit(output))["relevant_experience"], json!([]));
+    fs::write(f.repo.join(source), "old\n").unwrap();
+    assert_eq!(query(edit(output))["relevant_experience"][0]["id"], lesson);
+    let propose_edit = |key: &str| {
+        r.b()
+            .handle(AgentEvent::ActionProposed(ActionProposed {
+                hardknock_session_id: session.clone(),
+                action_id: key.into(),
+                action: NormalizedAction::FileWrite {
+                    path: output.into(),
+                },
+                context: ActionContext {
+                    can_intercept: true,
+                    ..Default::default()
+                },
+            }))
+            .unwrap()
+    };
+    let advice = propose_edit("pre-edit");
+    assert!(advice.to_string().contains(source), "{advice}");
+    r.b()
+        .handle(AgentEvent::LessonRejected(LessonFeedback {
+            hardknock_session_id: session.clone(),
+            lesson_id: lesson.into(),
+            reason: RejectionReason::ContextMismatch,
+            detail: None,
+        }))
+        .unwrap();
+    assert!(!propose_edit("declined-edit").to_string().contains(source));
+    assert_eq!(query(edit(output))["relevant_experience"], json!([]));
+    assert_eq!(
+        search(&["--target", output])["matches"][0]["lesson"]["id"],
+        lesson
+    );
+    fs::write(f.repo.join(source), "revised input\n").unwrap();
+    support::git(&f.repo, &["commit", "-am", "new source"]);
+    assert_eq!(
+        search(&["--target", output])["excluded"][0]["code"],
+        "stale_evidence"
+    );
+}

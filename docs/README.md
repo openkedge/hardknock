@@ -4,6 +4,7 @@ Start with the [root README](../README.md) for a runnable example and current st
 
 ## Start and understand
 
+- [Action-aware retrieval](action-aware-retrieval.md) explains operation hints, abstentions and per-scenario results.
 - [Experience transfer evaluation](experience-transfer-evaluation.md) compares four simulated consumers and records live qualification status.
 - [Quiet learning and onboarding](quiet-learning.md) covers connection, checks and review.
 - [Learning episodes](learning-episodes.md) and [structural retrieval](structural-retrieval.md) describe evidence and matching.

@@ -331,11 +331,27 @@ fn labeled_structural_retrieval() {
     cache.development.max_redundant_lessons = 1;
     assert_eq!(hot(&cache, &f, output).as_array().unwrap().len(), 2);
     cache.development.max_redundant_lessons = 0;
+    let diagnose = |cache: &ExperienceHotCache| {
+        let mut codes = vec![];
+        let found = cache.retrieve_with_diagnostics(
+            &ctx(&f),
+            "",
+            vec![ActionPattern::FileOperation {
+                pattern: output.into(),
+            }],
+            |code| codes.push(code),
+        );
+        assert!(found.is_empty());
+        codes
+    };
+    use hardknock::applicability::Reason;
     cache.context_bytes = 1;
+    assert_eq!(diagnose(&cache), vec![Reason::ContextBudget; 2]);
     assert_eq!(hot(&cache, &f, output), serde_json::json!([]));
     cache.context_bytes = 32768;
     cache.lessons[1].prefer = Some(ActionPattern::shell("echo new > templates/conflicting.in"));
     cache.development.max_lessons = 1;
+    assert_eq!(diagnose(&cache), vec![Reason::ConflictingAdvice; 2]);
     record(
         "conflict before truncation",
         false,
@@ -531,6 +547,7 @@ fn matching_names_and_a_passing_template_check_do_not_establish_a_generator() {
     f.cli(&["experiment", "run", "--lesson", id], 0);
     let report = &f.cli(&["lessons", "search", "--target", "generated/a.py"], 0)["report"];
     assert!(report["matches"].as_array().unwrap().is_empty());
+    assert_eq!(report["excluded"][0]["code"], "unsupported_relationship");
     assert!(
         report["excluded"][0]["reason"]
             .as_str()

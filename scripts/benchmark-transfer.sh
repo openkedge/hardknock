@@ -10,7 +10,7 @@ import hashlib
 from pathlib import Path
 
 files = [Path(p) for p in ("Cargo.lock", "Cargo.toml", "scripts/benchmark-transfer.sh")]
-for root in ("src", "migrations", "fixtures/transfer"):
+for root in ("src", "migrations", "fixtures/transfer", "fixtures/action-aware"):
     files.extend(p for p in Path(root).rglob("*") if p.is_file())
 digest = hashlib.sha256()
 for path in sorted(files):

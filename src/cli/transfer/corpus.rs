@@ -4,6 +4,7 @@ use super::*;
 use crate::reflection::correction::relative_file;
 use std::path::Path;
 
+pub const STRUCTURAL: &str = include_str!("../../../fixtures/action-aware/structural.json");
 pub const DEVELOPMENT: &str = include_str!("../../../fixtures/transfer/deterministic.json");
 pub const HELD_OUT: &str = include_str!("../../../fixtures/transfer/held-out.json");
 
@@ -25,6 +26,10 @@ pub enum Change {
     Foreign,
     Retired,
     NoFailure,
+    Rename,
+    Reconfigured,
+    Manual,
+    StaleBinding,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -43,6 +48,8 @@ pub struct Case {
     #[serde(default)]
     pub value: String,
     pub proposal: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hint: Option<crate::applicability::ActionHint>,
     #[serde(default)]
     pub task_only: bool,
     #[serde(default)]
@@ -150,6 +157,24 @@ impl Case {
             _ => ActionPattern::shell(self.proposed()),
         }]
     }
+    pub fn proposed_actions(&self) -> Result<Vec<ActionPattern>> {
+        use crate::applicability::{ActionHint, CommandFamily};
+        let hint = match &self.hint {
+            Some(hint) => hint.clone(),
+            None if self.kind == Family::Generated => ActionHint::Edit {
+                target: self.proposed().into(),
+                component: None,
+            },
+            None => {
+                let Some(family) = CommandFamily::parse(self.proposed()) else {
+                    // Native shell events preserve unknown commands too.
+                    return Ok(vec![ActionPattern::shell(self.proposed())]);
+                };
+                ActionHint::Command { family, tool: None }
+            }
+        };
+        Ok(vec![hint.resolve(&self.query, &[])?])
+    }
     pub fn script(&self, action: &str) -> String {
         match self.kind {
             Family::Generated => format!("cp change.txt {action}"),
@@ -163,8 +188,21 @@ impl Case {
         }
     }
     pub fn check(&self, consumer: bool) -> String {
-        let changed = consumer && matches!(self.change, Change::Foreign | Change::Drift);
+        let changed = consumer
+            && matches!(
+                self.change,
+                Change::Foreign | Change::Drift | Change::Reconfigured | Change::Manual
+            );
         match self.kind {
+            Family::Generated if self.change == Change::Manual && !consumer => {
+                format!("cmp change.txt {}", self.input)
+            }
+            Family::Generated if self.change == Change::Rename && consumer => format!(
+                "cp {} {} && cmp change.txt {}",
+                self.input,
+                self.proposed(),
+                self.proposed()
+            ),
             Family::Generated if consumer && (changed || self.proposal.is_some()) => {
                 format!("cmp change.txt {}", self.proposed())
             }
@@ -202,7 +240,16 @@ impl Case {
                     write(root, "manual-source", "direct editing\n")?;
                 } else {
                     write(root, &self.input, "previous\n")?;
-                    if let Some(sibling) = &self.proposal {
+                    if self.change == Change::Reconfigured {
+                        write(
+                            root,
+                            "Makefile",
+                            &format!("generate:\n\tcp {} {}\n", self.input, self.output),
+                        )?;
+                    }
+                    if let Some(sibling) = &self.proposal
+                        && self.change != Change::Rename
+                    {
                         write(root, sibling, "unrelated\n")?;
                     }
                 }
@@ -248,9 +295,32 @@ impl Case {
         git(root, &["commit", "-qm", "Benchmark project"])?;
         capture_state(root)
     }
+    pub fn invalidate_binding(&self, dest: &StateRef) -> Result<()> {
+        if self.change == Change::StaleBinding {
+            git(
+                &dest.repo_path,
+                &["remote", "set-url", "origin", "file:///offline/other"],
+            )?;
+        }
+        Ok(())
+    }
     pub fn destination(&self, base: &Path, source: &StateRef) -> Result<StateRef> {
         match self.change {
-            Change::BoundClone | Change::UnboundClone => {
+            Change::Rename | Change::Reconfigured => {
+                let root = &source.repo_path;
+                if self.change == Change::Rename {
+                    git(root, &["mv", "--", &self.output, self.proposed()])?;
+                } else {
+                    write(
+                        root,
+                        "Makefile",
+                        &format!("generate:\n\tcp {} alternate.txt\n", self.input),
+                    )?;
+                }
+                git(root, &["commit", "-qam", "Revise generator layout"])?;
+                capture_state(root)
+            }
+            Change::BoundClone | Change::UnboundClone | Change::StaleBinding => {
                 git(
                     base,
                     &[

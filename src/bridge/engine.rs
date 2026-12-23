@@ -83,6 +83,17 @@ pub struct Session {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub trajectory_id: Option<crate::core::TrajectoryId>,
 }
+impl Session {
+    fn resume_context(&self, config: &super::config::BridgeConfig) -> SessionStartResponse {
+        let visible: Vec<_> = self
+            .delivered
+            .iter()
+            .filter(|l| !self.rejections.contains_key(&l.lesson.id.to_string()))
+            .cloned()
+            .collect();
+        context_response(&self.id, &visible, config)
+    }
+}
 pub struct Bridge {
     pub home: PathBuf,
     pub config: Config,
@@ -1595,7 +1606,8 @@ impl Bridge {
                 Ok(json!({"stopping":true,"shutdown_complete":self.shutdown_complete()}))
             }
             AgentEvent::ContextRequested(request) => {
-                let action = request.action.as_ref().map(|a| a.pattern()).transpose()?;
+                use crate::applicability::{ActionHint, Reason};
+                let resolving = matches!(request.action, Some(ActionHint::ResolveEdit { .. }));
                 self.refresh()?;
                 let (cwd, environment) = self.with_session(&request.hardknock_session_id, |s| {
                     let versions = s
@@ -1625,18 +1637,55 @@ impl Bridge {
                             s.context = context.clone();
                             s.clean_start = clean_start;
                         }
-                        if let Some(task) = request.task {
-                            s.task = redact(&task, 512);
+                        let task = request
+                            .task
+                            .as_deref()
+                            .map(|t| redact(t, 512))
+                            .unwrap_or_else(|| s.task.clone());
+                        let mut reads = Vec::new();
+                        if resolving && s.context.repository == context.repository && task == s.task
+                        {
+                            for record in s.actions[s.next_action_start..].iter().rev().take(16) {
+                                if let NormalizedAction::FileRead { path } = &record.action
+                                    && record.result.as_ref().is_some_and(|r| r.success)
+                                {
+                                    let path = Path::new(path);
+                                    let relative =
+                                        path.strip_prefix(&context.repository.path).unwrap_or(path);
+                                    reads.push(relative.to_string_lossy().into_owned());
+                                }
+                            }
                         }
-                        let lessons = self.cache.read().expect("cache lock").retrieve(
-                            &context,
-                            &s.task,
-                            action.iter().cloned().collect(),
-                        );
+                        let action = request
+                            .action
+                            .as_ref()
+                            .map(|a| a.resolve(&task, &reads))
+                            .transpose()?;
+                        s.task = task;
+                        let mut need = None;
+                        let mut lessons = self
+                            .cache
+                            .read()
+                            .expect("cache lock")
+                            .retrieve_with_diagnostics(
+                                &context,
+                                &s.task,
+                                action.iter().cloned().collect(),
+                                |reason| match reason {
+                                    Reason::AmbiguousTarget => need = Some(reason),
+                                    Reason::MissingActionContext if need.is_none() => {
+                                        need = Some(reason)
+                                    }
+                                    _ => {}
+                                },
+                            );
+                        let matched = !lessons.is_empty();
+                        lessons.retain(|l| !s.rejections.contains_key(&l.lesson.id.to_string()));
                         let config = self.context_config(&s.agent.name)?;
                         let mut response = context_response(&s.id, &lessons, &config);
                         if let Some(action) = action
-                            && lessons.is_empty()
+                            && !matched
+                            && !resolving
                             && config.max_context_lessons > 0
                         {
                             let query = crate::retrieval::QueryContext::new(
@@ -1648,6 +1697,15 @@ impl Bridge {
                                 Store::open(&self.home)?.team_advisory(&query, false)?
                             {
                                 response.add_team_advisory(&item, config.max_context_bytes)?;
+                            }
+                        }
+                        if !matched
+                            && response.relevant_experience.is_empty()
+                            && config.max_context_lessons > 0
+                        {
+                            response.needs_context = need;
+                            if serde_json::to_vec(&response)?.len() > config.max_context_bytes {
+                                response.needs_context = None;
                             }
                         }
                         s.delivered = lessons
@@ -1879,7 +1937,7 @@ impl Bridge {
                         return Err(Error::Intervention("Repeat action requires a new action id and fresh knowledge resolution".into()));
                     }
                     if s.actions.len() >= self.config.bridge.max_actions { return Err(invalid("Session action budget exhausted")); }
-                    let (mut runtime_context,mut runtime_evaluation)=self.cache.read().expect("cache lock").evaluate_runtime(RuntimeEvaluationRequest {
+                    let (mut runtime_context,mut runtime_evaluation)=self.cache.read().expect("cache lock").evaluate_for_session(RuntimeEvaluationRequest {
                         context: &s.context,
                         proposed: &proposed,
                         failures: s.consecutive_failures,
@@ -1887,7 +1945,7 @@ impl Bridge {
                         runtime: &self.config.runtime,
                         agent: &s.agent,
                         task: &s.task,
-                    })?;
+                    },&s.rejections)?;
                     let knowledge_store = Store::open(&self.home)?;
                     let mut prepared_trajectory = None;
                     if let Some(trajectory_id)=&s.trajectory_id {
@@ -1953,7 +2011,7 @@ impl Bridge {
                         prepared_role_knowledge_view=Some(prepared);
                     } else if let Some(k)=&runtime_record.context.operational_knowledge { response["knowledge"]=serde_json::to_value(&k.bundle)?; }
                     // Deliver matching action-time advice as well as startup context.
-                    if matches!(&proposed.action, NormalizedAction::Shell { .. }) {
+                    if matches!(&proposed.action, NormalizedAction::Shell { .. } | NormalizedAction::FileWrite { .. }) {
                         // Runtime evaluation already ranked this exact context/action. Reuse its
                         // bounded result instead of scanning and sorting the hot cache twice.
                         for lesson in &runtime_record.context.relevant_experience.lessons {
@@ -2144,7 +2202,7 @@ impl Bridge {
                     let (response,prepared_runtime_decision)=if let Some(signature)=failed_signature {
                         let proposal=ActionProposed{hardknock_session_id:s.id.clone(),action_id:format!("recovery:{completed_action_id}"),action:completed_action,context:Default::default()};
                         let cache=self.cache.read().expect("cache lock");
-                        let (mut runtime_context,_)=cache.evaluate_runtime(RuntimeEvaluationRequest {
+                        let (mut runtime_context,_)=cache.evaluate_for_session(RuntimeEvaluationRequest {
                             context: &s.context,
                             proposed: &proposal,
                             failures: s.consecutive_failures,
@@ -2152,7 +2210,7 @@ impl Bridge {
                             runtime: &self.config.runtime,
                             agent: &s.agent,
                             task: &s.task,
-                        })?;
+                        },&s.rejections)?;
                         runtime_context.failure_signature=Some(crate::runtime::FailureSignatureRef{signature:signature.clone()});
                         runtime_context.available_recovery=cache.matching_recoveries(&s.context,&signature);
                         runtime_context.relevant_experience.recoveries=runtime_context.available_recovery.iter().map(|recovery|crate::development::ExperienceRef{kind:"recovery".into(),id:recovery.id.to_string(),revision:u64::from(recovery.version)}).collect();
@@ -2366,9 +2424,6 @@ impl Bridge {
                 evidence: vec![],
             });
         }
-        let RuntimeDecision::Act(act) = &evaluation.decision else {
-            return Ok(decision);
-        };
         let eligible_action = match &proposed.action {
             NormalizedAction::FileWrite { .. } => true,
             NormalizedAction::Shell { cwd, .. } => {
@@ -2376,16 +2431,85 @@ impl Bridge {
             }
             _ => false,
         };
-        if !matches!(decision, ActionDecision::Continue)
-            || !eligible_action
+        // Preserve the controller and native permission gates. A typed
+        // file write can match a replayed shell edit without being the
+        // identical shell script, so it may have no runtime warning.
+        if !eligible_action
             || !proposed.context.can_intercept
             || proposed.context.config_changed
             || self.config.runtime.mode == RuntimeAutonomy::Observe
             || context.team.is_some()
             || context.operational_knowledge.is_some()
-            || !context.relevant_experience.lessons.is_empty()
-            || !evaluation.blockers.is_empty()
             || evaluation.governance != GovernanceDisposition::RuntimeRecommendation
+        {
+            return Ok(decision);
+        }
+        // A file write is never eligible for an automatic experiment.
+        // The controller can still choose Act with a read-only warning.
+        let advisory_only = evaluation.blockers.iter().all(|b| {
+            matches!(
+                b,
+                crate::runtime::DecisionBlocker::UnsafeExperiment
+                    | crate::runtime::DecisionBlocker::ExhaustedBudget
+            )
+        });
+        if advisory_only
+            && matches!(
+                evaluation.decision,
+                RuntimeDecision::Act(_) | RuntimeDecision::Replan(_)
+            )
+            && matches!(
+                decision,
+                ActionDecision::Continue | ActionDecision::Advise { .. }
+            )
+            && let Some(item) = context.relevant_experience.lessons.iter().find(|l| {
+                l.matched_context
+                    .iter()
+                    .any(|m| matches!(m.signal.as_str(), "generated_target" | "command_family"))
+            })
+            && let Some(crate::reflection::correction::Trigger::Correction { detector, .. }) =
+                &item.lesson.trigger
+        {
+            let cfg = self.context_config(&context.agent.kind)?;
+            let detail = match detector {
+                crate::reflection::correction::Detector::GeneratedFile { output, template } => {
+                    format!("Edit {template} before regenerating {output}.")
+                }
+                _ => detector.advice().into(),
+            };
+            let mut advice = decision.clone();
+            match &mut advice {
+                ActionDecision::Continue => {
+                    advice = ActionDecision::Advise {
+                        message: redact(&detail, 512),
+                        evidence: vec![EvidenceRef {
+                            kind: "lesson".into(),
+                            id: item.lesson.id.to_string(),
+                        }],
+                    }
+                }
+                ActionDecision::Advise { message, evidence }
+                    if evidence
+                        .iter()
+                        .any(|e| e.kind == "lesson" && e.id == item.lesson.id.to_string()) =>
+                {
+                    message.push(' ');
+                    message.push_str(&redact(&detail, 512));
+                }
+                _ => {}
+            }
+            if cfg.max_context_lessons > 0
+                && serde_json::to_vec(&advice)?.len() <= cfg.max_context_bytes
+            {
+                return Ok(advice);
+            }
+        }
+        let RuntimeDecision::Act(act) = &evaluation.decision else {
+            return Ok(decision);
+        };
+        if !evaluation.blockers.is_empty()
+            || !matches!(decision, ActionDecision::Continue)
+            || !context.relevant_experience.lessons.is_empty()
         {
             return Ok(decision);
         }
@@ -2484,7 +2608,7 @@ impl Bridge {
             let expected_revision = session.revision;
             session.revision = session.revision.saturating_add(1);
             let response = self.development_response(
-                context_response(&id, &session.delivered, &config),
+                session.resume_context(&config),
                 &session.context,
                 &session.agent,
             )?;
@@ -2518,7 +2642,7 @@ impl Bridge {
             session.trajectory_id = None;
             session.revision = session.revision.saturating_add(1);
             let response = self.development_response(
-                context_response(&id, &session.delivered, &config),
+                session.resume_context(&config),
                 &session.context,
                 &session.agent,
             )?;

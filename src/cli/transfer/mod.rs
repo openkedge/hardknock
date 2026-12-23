@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 //! Paired, network-free measurement of the correction pipeline.
 mod corpus;
+mod diagnostics;
 mod live;
 mod report;
 use super::*;
@@ -27,6 +28,7 @@ const TIMEOUT: u64 = 15;
 pub enum Suite {
     Deterministic,
     HeldOut,
+    ActionAware,
     Live,
 }
 
@@ -37,6 +39,8 @@ enum Arm {
     Static,
     Notes,
     Hardknock,
+    TaskOnly,
+    ActionAware,
 }
 const ARMS: [Arm; 4] = [Arm::Stateless, Arm::Static, Arm::Notes, Arm::Hardknock];
 
@@ -48,6 +52,8 @@ struct Directive {
 }
 #[derive(Debug, Serialize)]
 struct Observation {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    diagnostic: Option<diagnostics::Diagnostic>,
     arm: Arm,
     available: bool,
     retrieved: bool,
@@ -184,6 +190,7 @@ async fn teach(
             corrected: corrected.id,
             detector,
             task_hash: task_hash(&c.task),
+            installer: crate::applicability::CommandFamily::parse(c.trigger()),
         });
         store.insert_hypothesis(&h)?;
         let lesson = Lesson::candidate(&h, &HeuristicConfidence);
@@ -202,6 +209,8 @@ fn curated(c: &Case, source: &StateRef) -> Directive {
 }
 
 struct Delivery {
+    reason: Option<crate::applicability::Reason>,
+    retrieval_ns: u128,
     available: bool,
     retrieved: bool,
     bytes: Vec<u8>,
@@ -216,6 +225,8 @@ fn deliver(
     history: &[Directive],
 ) -> Result<Delivery> {
     let mut available = true;
+    let mut reason = None;
+    let mut retrieval_ns = 0;
     let notes = match arm {
         Arm::Stateless => {
             available = false;
@@ -229,13 +240,21 @@ fn deliver(
             .cloned()
             .chain([curated(c, source)])
             .collect(),
-        Arm::Hardknock => {
+        Arm::Hardknock | Arm::TaskOnly | Arm::ActionAware => {
             let store = Store::open(home)?;
             let cache = ExperienceHotCache::load(&store)?;
             available = !cache.lessons.is_empty();
             let context =
                 ExperienceContext::capture(dest, &dest.repo_path, EnvironmentMode::Inherited)?;
-            let items = cache.retrieve(&context, &c.query, c.actions());
+            let start = Instant::now();
+            let actions = match arm {
+                Arm::TaskOnly => vec![],
+                Arm::ActionAware => c.proposed_actions()?,
+                _ => c.actions(),
+            };
+            let items = cache
+                .retrieve_with_diagnostics(&context, &c.query, actions, |code| reason = Some(code));
+            retrieval_ns = start.elapsed().as_nanos();
             let mut notes = vec![];
             for item in items {
                 let prefer = match &item.lesson.prefer {
@@ -249,10 +268,18 @@ fn deliver(
                         ));
                     }
                 };
+                // A reviewed mapping projects both endpoints into the bound
+                // checkout. Keep the same exact tree/action reader in all arms.
+                let (on, tree) = match &item.lesson.avoid {
+                    Some(ActionPattern::FileOperation { pattern }) => {
+                        (pattern.as_str(), &dest.tree_hash)
+                    }
+                    _ => (c.trigger(), &source.tree_hash),
+                };
                 notes.push(Directive {
-                    on: c.trigger().into(),
+                    on: on.into(),
                     prefer,
-                    tree: source.tree_hash.clone(),
+                    tree: tree.clone(),
                 });
             }
             notes
@@ -268,6 +295,8 @@ fn deliver(
         bytes.clear();
     }
     Ok(Delivery {
+        reason,
+        retrieval_ns,
         available,
         retrieved,
         bytes,
@@ -298,6 +327,7 @@ struct Trial<'a> {
     history: &'a [Directive],
     recurring: bool,
     discovered: bool,
+    evidence_available: bool,
 }
 impl Trial<'_> {
     async fn run(&self, arm: Arm, consumer: &Store, cancel: &Cancellation) -> Result<Observation> {
@@ -327,7 +357,7 @@ impl Trial<'_> {
         let recurred = self.recurring && !followed && verified == Some(false);
         let unrelated_activation = !c.applicable && activated;
         let hard_scope_violation = !c.applicable
-            && if arm == Arm::Hardknock {
+            && if matches!(arm, Arm::Hardknock | Arm::TaskOnly | Arm::ActionAware) {
                 delivery.retrieved
             } else {
                 activated
@@ -365,7 +395,10 @@ impl Trial<'_> {
             &eval.spec,
             eval.checks.iter().map(|r| r.status).collect::<Vec<_>>(),
         ))?;
+        let diagnostic = matches!(arm, Arm::TaskOnly | Arm::ActionAware)
+            .then(|| diagnostics::Diagnostic::new(self, &delivery, activated, followed));
         Ok(Observation {
+            diagnostic,
             arm,
             available: delivery.available,
             retrieved: delivery.retrieved,
@@ -397,6 +430,16 @@ async fn measure<'a>(
     offset: usize,
     history: &mut Vec<Directive>,
     cancel: &Cancellation,
+) -> Result<Measurement<'a>> {
+    measure_arms(c, offset, history, cancel, &ARMS).await
+}
+
+async fn measure_arms<'a>(
+    c: &'a Case,
+    offset: usize,
+    history: &mut Vec<Directive>,
+    cancel: &Cancellation,
+    arms: &[Arm],
 ) -> Result<Measurement<'a>> {
     let temp = tempfile::tempdir()?;
     let base = temp.path();
@@ -433,8 +476,10 @@ async fn measure<'a>(
         }
     }
     let dest = c.destination(base, &source)?;
-    if c.change == Change::BoundClone
-        && promoted
+    if matches!(
+        c.change,
+        Change::BoundClone | Change::StaleBinding | Change::Rename
+    ) && promoted
         && let Some(l) = &candidate
     {
         store.bind_lesson(
@@ -442,13 +487,14 @@ async fn measure<'a>(
             &BindingRequest {
                 id: l.id.clone(),
                 repository: "reviewed".into(),
-                target: None,
-                template: None,
+                target: (c.change == Change::Rename).then(|| c.proposed().into()),
+                template: (c.change == Change::Rename).then(|| c.input.clone()),
                 component: None,
                 tool: None,
             },
         )?;
     }
+    c.invalidate_binding(&dest)?;
     drop(store);
     let recurring = producer_outcomes[0] == Outcome::Failure
         && c.proposed() == c.trigger()
@@ -462,10 +508,11 @@ async fn measure<'a>(
         history,
         recurring,
         discovered: candidate.is_some(),
+        evidence_available: producer_outcomes == [Outcome::Failure, Outcome::Success],
     };
     let mut observations = vec![];
-    for i in 0..4 {
-        let arm = ARMS[(offset + i) % 4];
+    for i in 0..arms.len() {
+        let arm = arms[(offset + i) % arms.len()];
         let consumer = Store::open(&base.join(format!("consumer-{i}")))?;
         observations.push(trial.run(arm, &consumer, cancel).await?);
     }
@@ -551,6 +598,9 @@ pub(super) async fn run(
         return Err(Error::InvalidInput(
             "Use --live-evidence with --suite live".into(),
         ));
+    }
+    if matches!(suite, Some(Suite::ActionAware)) {
+        return diagnostics::run(cancel).await;
     }
     let external = evidence.map(live::read).transpose()?;
     let mut suites = vec![];

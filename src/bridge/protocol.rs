@@ -568,6 +568,8 @@ pub struct ExperienceBrief {
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct SessionStartResponse {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub needs_context: Option<crate::applicability::Reason>,
     pub hardknock_session_id: String,
     pub relevant_experience: Vec<ExperienceBrief>,
     pub context_document: Option<String>,

@@ -1,0 +1,20 @@
+[
+{"id":"wire-layout","kind":"generated","output":"drop/rpc.rs","input":"models/transport.def","task":"Revise wire format","query":"Publish the extra fields","applicable":true},
+{"id":"client-options","kind":"generated","output":"assets/current.ini","input":"rules/options.seed","task":"Set the client flags","query":"Change assets/current.ini","applicable":true},
+{"id":"two-catalogs","kind":"generated","output":"red/data/catalog.js","input":"red/inputs/products.src","task":"Rebuild catalog","query":"Compare blue/data/catalog.js and red/data/catalog.js","applicable":true},
+{"id":"component-only","kind":"generated","output":"beta/data/types.go","input":"beta/source/records.idl","task":"Update records","query":"Adjust alpha/data/types.go and beta/data/types.go","hint":{"operation":"resolve_edit","component":"beta"},"applicable":true},
+{"id":"working-files","kind":"generated","output":"x/wire.h","input":"spec/interface.txt","task":"Revise the API","query":"Check x/wire.h against y/wire.h","hint":{"operation":"resolve_edit","active_files":["x/wire.h"]},"applicable":true},
+{"id":"unknown-edit","kind":"generated","output":"js/app.js","input":"src/bundle.def","task":"Rebuild assets","query":"Change js/app.js or js/debug.js","hint":{"operation":"resolve_edit","active_files":["js/app.js","js/debug.js"]},"applicable":true},
+{"id":"reviewed-move","kind":"generated","output":"api/old.ts","input":"api/models.txt","proposal":"api/latest.ts","task":"Publish client","query":"Update api/latest.ts","change":"rename","applicable":true},
+{"id":"reviewed-remote","kind":"generated","output":"dist/main.js","input":"code/index.src","task":"Generate the site","query":"Refresh the assembly","change":"bound_clone","applicable":true},
+{"id":"release-archive","kind":"make","value":"linux","task":"Build package","query":"Produce a distributable","applicable":true},
+{"id":"bootstrap-tools","kind":"workspace","value":"tools","installer":"npm ci","task":"Install tools","query":"Prepare the build environment","applicable":true},
+{"id":"neighbor","kind":"generated","output":"east/out/types.cs","input":"east/defs/object.src","proposal":"west/out/types.cs","task":"Refresh models","query":"Refresh east/out/types.cs","applicable":false},
+{"id":"hand-edited","kind":"generated","output":"generated/example.py","input":"templates/example.tpl","task":"Update example template","query":"Edit generated/example.py","change":"manual","applicable":false},
+{"id":"redirected-output","kind":"generated","output":"release/settings.toml","input":"rules/env.in","task":"Prepare runtime","query":"Change release/settings.toml","change":"reconfigured","applicable":false},
+{"id":"origin-changed","kind":"generated","output":"dist/report.json","input":"inputs/stats.txt","task":"Publish report","query":"Refresh dist/report.json","change":"stale_binding","applicable":false},
+{"id":"twin-checkout","kind":"generated","output":"lib/schema.js","input":"plan/types.def","task":"Build types","query":"Rebuild lib/schema.js","change":"unbound_clone","applicable":false},
+{"id":"independent-project","kind":"generated","output":"art/index.html","input":"pages/home.tpl","task":"Prepare homepage","query":"Revise art/index.html","change":"foreign","applicable":false},
+{"id":"old-tooling","kind":"make","value":"app","task":"Build app","query":"Build app","change":"retired","applicable":false},
+{"id":"different-operation","kind":"make","value":"server","proposal":"make lint","task":"Package server","query":"Package server","applicable":false}
+]

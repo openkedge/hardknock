@@ -10,6 +10,7 @@ use crate::{
     episode::bounded_file,
     lesson::LessonStatus,
     reflection::correction::{Detector, Trigger, relative_file},
+    relationship::{DirectCopy, RelationshipProvider},
 };
 use rusqlite::params;
 use std::{collections::BTreeMap, path::Path};
@@ -204,7 +205,7 @@ impl Store {
         lessons: &[crate::lesson::Lesson],
         root: Option<&Path>,
     ) -> Result<LocalEvidence> {
-        let mut generated = std::collections::HashSet::new();
+        let mut generated = std::collections::HashMap::new();
         for lesson in lessons {
             let Some(Trigger::Correction {
                 detector: Detector::GeneratedFile { output, template },
@@ -213,35 +214,21 @@ impl Store {
             else {
                 continue;
             };
-            // A filename heuristic may nominate a candidate. Require an
-            // observed copy in the reconstructed sequence or an explicit
-            // generator step in the independently configured verifier.
-            let copy = format!("cp {template} {output}");
-            let observed = lesson
+            let attempt = self.experience(&lesson.source_experience)?;
+            if root.is_some_and(|path| path != attempt.starting_state.repo_path) {
+                continue;
+            }
+            let alternative = lesson
                 .prefer
                 .as_ref()
                 .and_then(|a| a.shell_script())
-                .and_then(|s| s.split_once(" && "))
-                .is_some_and(|(_, step)| step == copy);
-            if observed
-                || self
-                    .experience(&lesson.source_experience)?
-                    .evaluation
-                    .spec
-                    .checks
-                    .iter()
-                    .any(|check| {
-                        check == &copy
-                            || check
-                                .split_once(" && ")
-                                .is_some_and(|(first, _)| first == copy)
-                    })
-            {
-                generated.insert((
-                    lesson.source_experience.clone(),
-                    output.clone(),
-                    template.clone(),
-                ));
+                .unwrap_or_default();
+            if let Some(mut link) = DirectCopy.observe(&attempt, template, output, alternative) {
+                link.qualify(crate::applicability::supported(lesson));
+                generated.insert(
+                    (link.observation.clone(), output.clone(), template.clone()),
+                    link,
+                );
             }
         }
         let mut bindings: Vec<Binding> = self.list("SELECT data FROM lesson_bindings")?;

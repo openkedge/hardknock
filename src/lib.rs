@@ -42,6 +42,7 @@ pub mod predictive;
 pub mod process;
 pub mod reconciliation;
 pub mod reflection;
+pub mod relationship;
 pub mod resilience;
 pub mod retrieval;
 pub mod runtime;

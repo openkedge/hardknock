@@ -12,7 +12,7 @@ use crate::{
 use serde::{Deserialize, Serialize};
 use std::{
     borrow::Cow,
-    collections::{BTreeMap, BTreeSet, HashSet},
+    collections::{BTreeMap, BTreeSet, HashMap},
     path::{Path, PathBuf},
 };
 
@@ -148,6 +148,12 @@ pub enum ActionHint {
         #[serde(default)]
         component: Option<String>,
     },
+    ResolveEdit {
+        #[serde(default)]
+        component: Option<String>,
+        #[serde(default)]
+        active_files: Vec<String>,
+    },
     Command {
         family: CommandFamily,
         #[serde(default)]
@@ -156,7 +162,42 @@ pub enum ActionHint {
 }
 impl ActionHint {
     pub fn pattern(&self) -> Result<ActionPattern> {
+        self.resolve("", &[])
+    }
+
+    /// Only narrow paths actually mentioned by the caller. Neither a read
+    /// nor a matching lesson in isolation implies an intended file edit.
+    pub fn resolve(&self, task: &str, observed: &[String]) -> Result<ActionPattern> {
         match self {
+            Self::ResolveEdit {
+                component,
+                active_files,
+            } if component.as_deref().is_none_or(relative_file)
+                && active_files.len() <= 16
+                && active_files.iter().all(|p| relative_file(p)) =>
+            {
+                let active = if active_files.is_empty() {
+                    observed
+                } else {
+                    active_files
+                };
+                let mut candidates = task_paths(task).filter(|p| {
+                    relative_file(p)
+                        && component
+                            .as_ref()
+                            .is_none_or(|c| Path::new(p).starts_with(c) && p != c)
+                        && (active.is_empty() || active.iter().any(|a| a == p))
+                });
+                match (candidates.next(), candidates.next()) {
+                    (Some(path), None) => Ok(ActionPattern::FileOperation {
+                        pattern: path.into(),
+                    }),
+                    _ => Ok(ActionPattern::Custom {
+                        kind: "unresolved_edit".into(),
+                        value: String::new(),
+                    }),
+                }
+            }
             Self::Edit { target, component }
                 if relative_file(target)
                     && component.as_ref().is_none_or(|c| {
@@ -181,6 +222,12 @@ impl ActionHint {
     }
 }
 
+fn task_paths(task: &str) -> impl Iterator<Item = &str> {
+    task.split(|c: char| c.is_whitespace() || ",:;!?()[]'\"`".contains(c))
+        .map(|s| s.trim_end_matches('.'))
+        .filter(|s| s.contains('/') || s.contains('.'))
+}
+
 fn explicit_file(query: &QueryContext) -> Option<&str> {
     let [ActionPattern::FileOperation { pattern }] = query.proposed_actions.as_slice() else {
         return None;
@@ -198,6 +245,7 @@ pub(crate) fn signal(lesson: &Lesson, q: &QueryContext) -> Option<&'static str> 
     let Some(Trigger::Correction {
         detector,
         task_hash: expected,
+        installer,
         ..
     }) = &lesson.trigger
     else {
@@ -216,16 +264,24 @@ pub(crate) fn signal(lesson: &Lesson, q: &QueryContext) -> Option<&'static str> 
             return matches!(q.proposed_actions.as_slice(),[a] if Some(a)==lesson.avoid.as_ref())
                 .then_some("proposed_action");
         }
-        let family = CommandFamily::parse(lesson.avoid.as_ref()?.shell_script()?)?;
+        let recorded = CommandFamily::parse(lesson.avoid.as_ref()?.shell_script()?);
+        let family = match (detector, installer) {
+            (
+                Detector::PackageManager,
+                Some(
+                    family @ (CommandFamily::NpmInstall
+                    | CommandFamily::NpmCi
+                    | CommandFamily::YarnInstall),
+                ),
+            ) if recorded.is_none_or(|parsed| parsed == *family) => *family,
+            (_, None) => recorded?,
+            _ => return None,
+        };
         return ((Predicate::Command { family }).evaluate(q) == Truth::True)
             .then_some("command_family");
     }
     if let Detector::GeneratedFile { output, .. } = detector {
-        let mut paths = q
-            .task
-            .split(|c: char| c.is_whitespace() || ",:;!?()[]'\"`".contains(c))
-            .map(|s| s.trim_end_matches('.'))
-            .filter(|s| s.contains('/') || s.contains('.'));
+        let mut paths = task_paths(&q.task);
         return (paths.next() == Some(output.as_str()) && paths.next().is_none())
             .then_some("generated_target");
     }
@@ -254,7 +310,52 @@ pub struct Binding {
 #[derive(Clone, Default)]
 pub struct LocalEvidence {
     pub(crate) bindings: Vec<Binding>,
-    pub(crate) generated: HashSet<(ExperienceId, String, String)>,
+    pub(crate) generated:
+        HashMap<(ExperienceId, String, String), crate::relationship::Relationship>,
+}
+
+pub(crate) fn supported(lesson: &Lesson) -> bool {
+    matches!(
+        lesson.evidence.iter().rev().find_map(|e| match e {
+            crate::lesson::EvidenceRef::Trial { relationship, .. } => Some(relationship),
+            _ => None,
+        }),
+        Some(crate::lesson::EvidenceRelationship::Supports)
+    )
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, thiserror::Error, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum Reason {
+    #[default]
+    #[error("Required scope does not match")]
+    ScopeMismatch,
+    #[error("Missing evidence provenance or current controlled trial support")]
+    MissingEvidence,
+    #[error("Missing verified generator relationship or reviewed binding")]
+    UnsupportedRelationship,
+    #[error("No current binding for this repository scope")]
+    InvalidBinding,
+    #[error("Stale or contradicted lesson evidence")]
+    StaleEvidence,
+    #[error("Required local evidence is unknown")]
+    MissingFact,
+    #[error("Correction target or operation does not match")]
+    UnrelatedAction,
+    #[error("A unique edit target is required")]
+    AmbiguousTarget,
+    #[error("An explicit edit or command is required")]
+    MissingActionContext,
+    #[error("Conflicting corrections")]
+    ConflictingAdvice,
+    #[error("Retrieval budget exhausted")]
+    ContextBudget,
+    #[error("Duplicate correction")]
+    Duplicate,
+    #[error("Lesson is inactive")]
+    Inactive,
+    #[error("Lesson is below the relevance threshold")]
+    BelowThreshold,
 }
 
 pub(crate) fn project<'a>(
@@ -263,26 +364,18 @@ pub(crate) fn project<'a>(
     basis: Option<&FreshnessBasis>,
     cfg: &DevelopmentConfig,
     local: &LocalEvidence,
-) -> std::result::Result<Cow<'a, Lesson>, &'static str> {
+) -> std::result::Result<Cow<'a, Lesson>, Reason> {
+    use Reason::*;
     if !matches!(lesson.trigger, Some(Trigger::Correction { .. })) {
         return Ok(Cow::Borrowed(lesson));
     }
     let Some(basis) = basis else {
-        return Err("Unknown evidence provenance");
+        return Err(MissingEvidence);
     };
     let source = basis.origin_context.as_ref().unwrap_or(&basis.context);
     let mut candidate = Cow::Borrowed(lesson);
-    let last_trial = lesson.evidence.iter().rev().find_map(|e| match e {
-        crate::lesson::EvidenceRef::Trial { relationship, .. } => Some(relationship),
-        _ => None,
-    });
-    if lesson.status != crate::lesson::LessonStatus::Candidate
-        && !matches!(
-            last_trial,
-            Some(crate::lesson::EvidenceRelationship::Supports)
-        )
-    {
-        return Err("Missing current controlled trial support");
+    if lesson.status != crate::lesson::LessonStatus::Candidate && !supported(lesson) {
+        return Err(MissingEvidence);
     }
     let binding = local
         .bindings
@@ -309,10 +402,10 @@ pub(crate) fn project<'a>(
     );
     if let Some(binding) = binding {
         if !binding.current {
-            return Err("Bound remote or repository artifacts changed or unavailable");
+            return Err(InvalidBinding);
         }
-        if binding.revision != lesson.version {
-            return Err("Binding revision is stale");
+        if binding.revision != lesson.version || binding.commit != query.repository.commit {
+            return Err(StaleEvidence);
         }
         required.push(Predicate::Root {
             path: binding.root.clone(),
@@ -320,11 +413,6 @@ pub(crate) fn project<'a>(
         required.push(Predicate::Snapshot {
             commit: binding.commit.clone(),
         });
-        if let Some(component) = &binding.component {
-            required.push(Predicate::Component {
-                root: component.clone(),
-            })
-        }
         if let Some((tool, version)) = &binding.required_tool {
             required.push(Predicate::Fact {
                 name: format!("version:{tool}"),
@@ -338,8 +426,8 @@ pub(crate) fn project<'a>(
             ..
         }) = &mut scoped.trigger
         {
-            *output = binding.target.clone().ok_or("Missing output binding")?;
-            *template = binding.template.clone().ok_or("Missing source binding")?;
+            *output = binding.target.clone().ok_or(InvalidBinding)?;
+            *template = binding.template.clone().ok_or(InvalidBinding)?;
             scoped.avoid = Some(ActionPattern::FileOperation {
                 pattern: output.clone(),
             });
@@ -351,18 +439,31 @@ pub(crate) fn project<'a>(
             );
         }
     } else {
+        if query.repository.path != source.repository.path {
+            return Err(InvalidBinding);
+        }
+        if query.repository.commit != source.repository.commit {
+            return Err(StaleEvidence);
+        }
         if let Some(Trigger::Correction {
             detector: Detector::GeneratedFile { output, template },
             ..
         }) = &lesson.trigger
             && lesson.status != crate::lesson::LessonStatus::Candidate
-            && !local.generated.contains(&(
-                lesson.source_experience.clone(),
-                output.clone(),
-                template.clone(),
-            ))
         {
-            return Err("Missing verified generator relationship or reviewed binding");
+            let link = local
+                .generated
+                .get(&(
+                    lesson.source_experience.clone(),
+                    output.clone(),
+                    template.clone(),
+                ))
+                .ok_or(UnsupportedRelationship)?;
+            if link.qualification != crate::relationship::Qualification::ReplaySupported
+                || link.snapshot.git_commit != query.repository.commit
+            {
+                return Err(StaleEvidence);
+            }
         }
         required.push(Predicate::Root {
             path: source.repository.path.clone(),
@@ -372,23 +473,52 @@ pub(crate) fn project<'a>(
         });
     }
     match (Predicate::All { required }).evaluate(query) {
-        Truth::Unknown => return Err("Required local evidence is unknown"),
+        Truth::Unknown => return Err(MissingFact),
         Truth::False => {
-            return Err("Required repository, component, snapshot or environment does not match");
+            return Err(ScopeMismatch);
         }
         Truth::True => {}
     }
     if !candidate.context_match.matches(&query.experience_context()) {
-        return Err("Required scope does not match");
+        return Err(ScopeMismatch);
     }
     if !matches!(
         assess_freshness(basis, query, None, chrono::Utc::now(), cfg).state,
         EvidenceState::Fresh | EvidenceState::Aging
     ) {
-        return Err("Stale or contradicted lesson evidence");
+        return Err(StaleEvidence);
     }
     if signal(&candidate, query).is_none() {
-        return Err("Correction target, operation or task does not match");
+        return Err(match query.proposed_actions.as_slice() {
+            [ActionPattern::Custom { kind, .. }] if kind == "unresolved_edit" => AmbiguousTarget,
+            [] if matches!(
+                candidate.trigger,
+                Some(Trigger::Correction {
+                    detector: Detector::GeneratedFile { .. },
+                    ..
+                })
+            ) =>
+            {
+                let mut paths = task_paths(&query.task);
+                match (paths.next(), paths.next()) {
+                    (Some(_), Some(_)) => AmbiguousTarget,
+                    (Some(_), None) => UnrelatedAction,
+                    _ => MissingActionContext,
+                }
+            }
+            [] => MissingActionContext,
+            _ => UnrelatedAction,
+        });
+    }
+    if let Some(component) = binding.and_then(|b| b.component.as_ref()) {
+        let scope = Predicate::Component {
+            root: component.clone(),
+        };
+        match scope.evaluate(query) {
+            Truth::True => {}
+            Truth::False => return Err(UnrelatedAction),
+            Truth::Unknown => return Err(MissingActionContext),
+        }
     }
     Ok(candidate)
 }
@@ -442,12 +572,12 @@ pub(crate) fn select(
             serde_json::to_vec(m).map_or(usize::MAX, |b| b.len())
         };
         let reason = match key(&m.lesson) {
-            Some(k) if choices[&k].len() > 1 => "Conflicting corrections",
-            Some(_) if conflicts > config.max_conflicting_groups => "Conflict budget exhausted",
+            Some(k) if choices[&k].len() > 1 => Reason::ConflictingAdvice,
+            Some(_) if conflicts > config.max_conflicting_groups => Reason::ContextBudget,
             Some(k) if seen.get(&k).copied().unwrap_or(0) > config.max_redundant_lessons => {
-                "Duplicate correction"
+                Reason::Duplicate
             }
-            _ if count >= max || cost > remaining => "Retrieval budget exhausted",
+            _ if count >= max || cost > remaining => Reason::ContextBudget,
             _ => {
                 if let Some(k) = key(&m.lesson) {
                     *seen.entry(k).or_default() += 1;
@@ -459,7 +589,8 @@ pub(crate) fn select(
         };
         rejected.push(RejectedLesson {
             lesson_id: m.lesson.id.clone(),
-            reason: reason.into(),
+            code: reason,
+            reason: reason.to_string(),
         });
         false
     });

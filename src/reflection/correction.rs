@@ -7,6 +7,7 @@ use crate::{
     core::{EnvironmentMode, ExperienceId},
     experience::{Experience, Outcome},
     lesson::{HeuristicConfidence, Lesson},
+    relationship::{DirectCopy, RelationshipProvider},
     store::{LessonStore, Store},
 };
 use serde::{Deserialize, Serialize};
@@ -22,6 +23,9 @@ pub enum Trigger {
         corrected: ExperienceId,
         detector: Detector,
         task_hash: String,
+        /// Installer intent before an adapter translates it to replay operations.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        installer: Option<crate::applicability::CommandFamily>,
     },
 }
 
@@ -47,6 +51,15 @@ impl Detector {
 
 pub trait CorrectionDetector {
     fn detect(&self, markers: &[String], failed: &str, corrected: &str) -> Option<Detector>;
+
+    fn detect_checked(
+        &self,
+        attempt: &Experience,
+        failed: &str,
+        corrected: &str,
+    ) -> Option<Detector> {
+        self.detect(&attempt.context.markers, failed, corrected)
+    }
 }
 
 pub struct GeneratedFile;
@@ -64,26 +77,35 @@ pub(crate) fn relative_file(path: &str) -> bool {
         })
 }
 
+fn write_pair<'a>(failed: &'a str, corrected: &'a str) -> Option<(&'a str, &'a str)> {
+    // Only the destination of a simple write may change.
+    let (before, output) = failed.rsplit_once(' ')?;
+    let (after, template) = corrected.rsplit_once(' ')?;
+    if before != after
+        || !relative_file(output)
+        || !relative_file(template)
+        || output == template
+        || !(before.strip_prefix("cp ").is_some_and(relative_file)
+            || before.strip_suffix(" >").is_some_and(|cmd| {
+                cmd.strip_prefix("echo ").is_some_and(relative_file)
+                    || cmd.strip_prefix("cat ").is_some_and(relative_file)
+            }))
+    {
+        return None;
+    }
+    Some((output, template))
+}
+
 impl CorrectionDetector for GeneratedFile {
     fn detect(&self, _: &[String], failed: &str, corrected: &str) -> Option<Detector> {
-        // Only the destination of a simple write may change.
-        let (before, output) = failed.rsplit_once(' ')?;
-        let (after, template) = corrected.rsplit_once(' ')?;
-        if before != after
-            || !relative_file(output)
-            || !relative_file(template)
-            || !output
-                .split('/')
-                .any(|s| matches!(s, "generated" | "gen" | "__generated__"))
+        let (output, template) = write_pair(failed, corrected)?;
+        if !output
+            .split('/')
+            .any(|s| matches!(s, "generated" | "gen" | "__generated__"))
             || !template
                 .split('/')
                 .any(|s| matches!(s, "templates" | "template"))
             || Path::new(output).file_stem()? != Path::new(template).file_stem()?
-            || !(before.strip_prefix("cp ").is_some_and(relative_file)
-                || before.strip_suffix(" >").is_some_and(|cmd| {
-                    cmd.strip_prefix("echo ").is_some_and(relative_file)
-                        || cmd.strip_prefix("cat ").is_some_and(relative_file)
-                }))
         {
             return None;
         }
@@ -91,6 +113,23 @@ impl CorrectionDetector for GeneratedFile {
             output: output.into(),
             template: template.into(),
         })
+    }
+
+    fn detect_checked(
+        &self,
+        attempt: &Experience,
+        failed: &str,
+        corrected: &str,
+    ) -> Option<Detector> {
+        let (output, template) = write_pair(failed, corrected)?;
+        if let Some(link) = DirectCopy.observe(attempt, template, output, corrected) {
+            return Some(Detector::GeneratedFile {
+                output: link.derived,
+                template: link.source,
+            });
+        }
+        // Preserve conventional single-write candidates for explicit review.
+        self.detect(&attempt.context.markers, failed, corrected)
     }
 }
 
@@ -182,7 +221,7 @@ impl ReflectionProvider for CorrectionReflection<'_> {
         let mut matches = self
             .detectors
             .iter()
-            .filter_map(|d| d.detect(&failed.context.markers, avoid, prefer));
+            .filter_map(|d| d.detect_checked(failed, avoid, prefer));
         let Some(detector) = matches.next() else {
             return Ok(vec![]);
         };
@@ -205,6 +244,11 @@ impl ReflectionProvider for CorrectionReflection<'_> {
                 corrected: success.id.clone(),
                 detector: detector.clone(),
                 task_hash: task_hash(&failed.goal),
+                installer: if detector == Detector::PackageManager {
+                    crate::applicability::CommandFamily::parse(avoid)
+                } else {
+                    None
+                },
             });
         }
         Ok(candidates)

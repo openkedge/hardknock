@@ -176,6 +176,7 @@ impl Store {
             corrected: exp.id.clone(),
             detector: correction.detector,
             task_hash: point.attempt.task_digest.clone(),
+            installer: None,
         });
         let lesson = Lesson::candidate(&hypothesis, &HeuristicConfidence);
         // Checking feasibility creates no Reality, command or experiment record.

@@ -19,6 +19,7 @@ See the [correction walkthrough](learning-quickstart.md) for
 hardknock benchmark transfer
 hardknock benchmark transfer --suite deterministic
 hardknock benchmark transfer --suite held-out
+hardknock benchmark transfer --suite action-aware
 hardknock benchmark transfer --suite live [--live-evidence FILE]
 hardknock benchmark transfer --report
 ```
@@ -28,6 +29,8 @@ The original command retains the single-task result. See the
 for the four-arm offline suites, combined JSON report and live evidence
 format. The live option inventories executable availability and can score
 separately collected observations. It never starts an agent.
+The [action-aware suite](action-aware-retrieval.md) pairs task-only and
+operation-aware queries on both earlier partitions and a new structural corpus.
 
 ## Quiet learning
 
@@ -42,7 +45,9 @@ hardknock learning dismiss|suppress|restore LESSON
 hardknock learning snooze LESSON [--days DAYS]
 hardknock episodes list|candidates
 hardknock episodes explain EPISODE
-hardknock lessons search --target FILE
+hardknock lessons search --target FILE [--component DIR]
+hardknock lessons search --task TASK [--component DIR] [--active-file FILE]...
+hardknock lessons search --action COMMAND
 hardknock lessons bind LESSON --repository NAME [--target FILE --template FILE] [--component DIR] [--tool NAME=VERSION]
 hardknock lessons unbind LESSON
 hardknock experiment plan --lesson LESSON

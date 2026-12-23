@@ -2,6 +2,7 @@
 use super::{config::BridgeConfig, privacy::redact, protocol::*};
 use crate::{
     Result,
+    applicability::Reason,
     capability::{IsolationLevel, RealityRequirements},
     curriculum::Severity,
     development::{ActiveExperienceSet, EvidenceState, ExperienceRef},
@@ -157,12 +158,25 @@ impl ExperienceHotCache {
         task: &str,
         actions: Vec<ActionPattern>,
     ) -> Vec<RetrievedLesson> {
+        self.retrieve_with_diagnostics(context, task, actions, |_| {})
+    }
+
+    pub fn retrieve_with_diagnostics(
+        &self,
+        context: &ExperienceContext,
+        task: &str,
+        actions: Vec<ActionPattern>,
+        mut reject: impl FnMut(Reason),
+    ) -> Vec<RetrievedLesson> {
         let query = QueryContext::new(context, task, actions);
         let mut matches: Vec<_> = self
             .lessons
             .iter()
             .filter_map(|lesson| {
-                let basis = self.freshness.get(&lesson.id)?;
+                let Some(basis) = self.freshness.get(&lesson.id) else {
+                    reject(Reason::MissingEvidence);
+                    return None;
+                };
                 let projected = crate::applicability::project(
                     lesson,
                     &query,
@@ -170,6 +184,7 @@ impl ExperienceHotCache {
                     &self.development,
                     &self.local_evidence,
                 )
+                .inspect_err(|reason| reject(*reason))
                 .ok()?;
                 let lesson = projected.as_ref();
                 if !matches!(
@@ -184,6 +199,7 @@ impl ExperienceHotCache {
                     crate::development::EvidenceState::Fresh
                         | crate::development::EvidenceState::Aging
                 ) {
+                    reject(Reason::StaleEvidence);
                     return None;
                 }
                 let (relevance, matched_context) = freshness_score(
@@ -193,7 +209,12 @@ impl ExperienceHotCache {
                     &self.development,
                     chrono::Utc::now(),
                 );
-                if !lesson.context_match.matches(context) || f64::from(relevance) < 0.4 {
+                if !lesson.context_match.matches(context) {
+                    reject(Reason::ScopeMismatch);
+                    return None;
+                }
+                if f64::from(relevance) < 0.4 {
+                    reject(Reason::BelowThreshold);
                     return None;
                 }
                 Some(RetrievedLesson {
@@ -208,7 +229,11 @@ impl ExperienceHotCache {
                 })
             })
             .collect();
-        crate::applicability::select(&mut matches, &self.development, self.context_bytes);
+        for exclusion in
+            crate::applicability::select(&mut matches, &self.development, self.context_bytes)
+        {
+            reject(exclusion.code);
+        }
         matches
     }
     pub fn evaluate(
@@ -349,6 +374,17 @@ impl ExperienceHotCache {
         crate::runtime::RuntimeDecisionContext,
         crate::runtime::RuntimeDecisionEvaluation,
     )> {
+        self.evaluate_for_session(request, &Default::default())
+    }
+
+    pub(super) fn evaluate_for_session(
+        &self,
+        request: RuntimeEvaluationRequest<'_>,
+        rejected: &std::collections::BTreeMap<String, LessonFeedback>,
+    ) -> Result<(
+        crate::runtime::RuntimeDecisionContext,
+        crate::runtime::RuntimeDecisionEvaluation,
+    )> {
         use crate::runtime::*;
         let RuntimeEvaluationRequest {
             context,
@@ -374,6 +410,9 @@ impl ExperienceHotCache {
         };
         let query = QueryContext::new(context, task, action_pattern.iter().cloned().collect());
         let mut lessons = self.retrieve(context, task, action_pattern.iter().cloned().collect());
+        if !rejected.is_empty() {
+            lessons.retain(|l| !rejected.contains_key(&l.lesson.id.to_string()));
+        }
         if !match &proposed.action {
             NormalizedAction::Shell { cwd, .. } => {
                 std::path::Path::new(cwd) == context.environment.cwd
@@ -827,6 +866,7 @@ pub fn context_response(
         }
     }
     SessionStartResponse {
+        needs_context: None,
         development_context: None,
         hardknock_session_id: id.into(),
         context_document: (experiments || !briefs.is_empty()).then_some(document),

@@ -611,6 +611,12 @@ pub enum LessonCommand {
     Search {
         #[arg(long, conflicts_with = "actions")]
         target: Option<String>,
+        /// Constrain an edit to a repository-relative component.
+        #[arg(long, conflicts_with = "actions")]
+        component: Option<String>,
+        /// Narrow task paths to active files. Repeat for each file.
+        #[arg(long="active-file", conflicts_with_all=["actions","target"])]
+        active_files: Vec<String>,
         #[arg(long = "action")]
         actions: Vec<String>,
         #[arg(long, default_value = "")]
@@ -2329,6 +2335,8 @@ pub async fn execute(cli: &Cli, cancel: &Cancellation) -> Result<Response> {
             }),
             LessonCommand::Search {
                 target,
+                component,
+                active_files,
                 actions,
                 task,
                 include_candidates,
@@ -2343,6 +2351,8 @@ pub async fn execute(cli: &Cli, cancel: &Cancellation) -> Result<Response> {
                     &state.repo_path,
                     EnvironmentMode::Controlled,
                 )?;
+                let resolving =
+                    target.is_none() && (component.is_some() || !active_files.is_empty());
                 let query = QueryContext::new(
                     &context,
                     task,
@@ -2350,9 +2360,17 @@ pub async fn execute(cli: &Cli, cancel: &Cancellation) -> Result<Response> {
                         vec![
                             crate::applicability::ActionHint::Edit {
                                 target: target.clone(),
-                                component: None,
+                                component: component.clone(),
                             }
                             .pattern()?,
+                        ]
+                    } else if resolving {
+                        vec![
+                            crate::applicability::ActionHint::ResolveEdit {
+                                component: component.clone(),
+                                active_files: active_files.clone(),
+                            }
+                            .resolve(task, &[])?,
                         ]
                     } else {
                         actions.iter().map(|a| ActionPattern::shell(a)).collect()
@@ -2366,7 +2384,11 @@ pub async fn execute(cli: &Cli, cancel: &Cancellation) -> Result<Response> {
                 }
                 .retrieve(&query)?;
                 Ok(Response::LessonSearch {
-                    team_advisory: store.team_advisory(&query, !report.matches.is_empty())?,
+                    team_advisory: if resolving {
+                        None
+                    } else {
+                        store.team_advisory(&query, !report.matches.is_empty())?
+                    },
                     query: Box::new(query),
                     report,
                     federated: if *include_federated {

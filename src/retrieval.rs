@@ -2,6 +2,7 @@
 
 use crate::{
     Error, Result,
+    applicability::Reason,
     core::LessonId,
     experience::{EnvironmentContext, ExperienceContext, RepositoryContext},
     lesson::{ActionPattern, Lesson, LessonStatus},
@@ -84,6 +85,8 @@ pub struct RetrievedLesson {
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct RejectedLesson {
+    #[serde(default)]
+    pub code: Reason,
     pub lesson_id: LessonId,
     pub reason: String,
 }
@@ -285,6 +288,7 @@ impl LessonRetriever for DeterministicRetriever<'_> {
             {
                 report.excluded.push(RejectedLesson {
                     lesson_id: lesson.id,
+                    code: Reason::Inactive,
                     reason: "Learning mode excludes correction advice".into(),
                 });
                 continue;
@@ -318,6 +322,7 @@ impl LessonRetriever for DeterministicRetriever<'_> {
             if let Some(reason) = reason {
                 report.excluded.push(RejectedLesson {
                     lesson_id: lesson.id,
+                    code: Reason::Inactive,
                     reason,
                 });
                 continue;
@@ -333,7 +338,8 @@ impl LessonRetriever for DeterministicRetriever<'_> {
                 Err(reason) => {
                     report.excluded.push(RejectedLesson {
                         lesson_id: lesson.id,
-                        reason: reason.into(),
+                        code: reason,
+                        reason: reason.to_string(),
                     });
                     continue;
                 }
@@ -359,6 +365,11 @@ impl LessonRetriever for DeterministicRetriever<'_> {
             if let Some(reason) = reason {
                 report.excluded.push(RejectedLesson {
                     lesson_id: lesson.id,
+                    code: if relevance < self.options.minimum {
+                        Reason::BelowThreshold
+                    } else {
+                        Reason::ScopeMismatch
+                    },
                     reason,
                 });
                 continue;

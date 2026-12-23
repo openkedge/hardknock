@@ -1,8 +1,9 @@
 # Developer learning plan
 
 This sequence tracks product readiness separately from the research milestones.
-M9 through M13 build on 9079dc2. Preserve the Rust ledger, paired trials, activation
-controls, and effect lifecycle. Keep private data in HARDKNOCK_HOME.
+M9 through M13 build on 9079dc2. M14 builds on d7c7649. Preserve the Rust ledger,
+paired trials, activation controls and effect lifecycle. Keep private data
+in HARDKNOCK_HOME.
 
 | Priority | Step | Acceptance test |
 | --- | --- | --- |
@@ -20,6 +21,7 @@ controls, and effect lifecycle. Keep private data in HARDKNOCK_HOME.
 | P0 | M11 • quiet learning | Connect a managed host, approve trusted verification, consolidate review items and reverse setup without losing evidence. |
 | P0 | M12 • team learning | Review a portable advisory across two private homes and clones. Require explicit approval, local facts, scoped delivery and revocation. |
 | P0 | M13 • empirical evaluation | Compare four arms on separate development and held-out tasks. Report measured outcomes, scope misses, costs and live qualification status. |
+| P0 | M14 • action-aware retrieval | Verify copy relationships across layouts, resolve scoped operations consistently and compare action-aware and task-only delivery on positive and negative controls. |
 
 Release gates use the [existing runbook](release-candidate-runbook.md) and
 [production validation](production-validation.md). Passing a local fixture
@@ -75,3 +77,9 @@ does not qualify a live host, confer execution authority, or publish a release.
   records 36 scenarios and four simulated arms. On held-out tasks the
   scoped reader beat stateless recall and trailed both informed baselines.
   Cross-host model qualification remains open.
+- **M14.** [Action-aware retrieval](action-aware-retrieval.md) recovered
+  three completions on the previously examined M13 held-out cases (16/18).
+  The new structural corpus scored 14/18. Action-aware retrieval had zero
+  hard-scope violations across all 54 cases. Task-only retrieval had six.
+  These are offline diagnostic runs. Arbitrary generators, unobserved
+  operations and live-agent benefit remain unqualified.

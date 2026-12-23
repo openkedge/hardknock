@@ -136,7 +136,7 @@ fn score(blocks: &[Block]) -> Result<Value> {
                         Arm::Stateless => &b.stateless,
                         Arm::Static => &b.static_guide,
                         Arm::Notes => &b.notes,
-                        Arm::Hardknock => unreachable!(),
+                        Arm::Hardknock | Arm::TaskOnly | Arm::ActionAware => unreachable!(),
                     };
                     if let (Some(d), Some(a)) = (b.hardknock.verified, other.verified) {
                         differences.push(f64::from(d) - f64::from(a));

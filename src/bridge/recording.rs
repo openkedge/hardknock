@@ -35,6 +35,11 @@ const MIB: u64 = 1024 * 1024;
 const SANITIZED_COPY_RESERVATION_BYTES: u64 = MIB;
 
 pub(crate) fn git(cwd: &Path, args: &[&str]) -> Option<String> {
+    let bytes = git_bytes(cwd, args)?;
+    Some(String::from_utf8_lossy(&bytes).trim_end().into())
+}
+
+pub(crate) fn git_bytes(cwd: &Path, args: &[&str]) -> Option<Vec<u8>> {
     let mut command = Command::new("git");
     for (key, _) in std::env::vars_os() {
         if key.to_string_lossy().starts_with("GIT_") {
@@ -92,7 +97,7 @@ pub(crate) fn git(cwd: &Path, args: &[&str]) -> Option<String> {
         .take(1024 * 1024)
         .read_to_end(&mut bytes)
         .ok()?;
-    Some(String::from_utf8_lossy(&bytes).trim_end().into())
+    Some(bytes)
 }
 pub fn capture_context(
     cwd: &Path,

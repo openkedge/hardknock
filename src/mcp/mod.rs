@@ -1253,6 +1253,8 @@ fn tool_input_schema(name: &str) -> Value {
                 "action":{"oneOf":[
                     {"type":"object","additionalProperties":false,"required":["operation","target"],
                      "properties":{"operation":{"const":"edit"},"target":{"type":"string","maxLength":200},"component":{"type":"string","maxLength":200}}},
+                    {"type":"object","additionalProperties":false,"required":["operation"],
+                     "properties":{"operation":{"const":"resolve_edit"},"component":{"type":"string","maxLength":200},"active_files":{"type":"array","maxItems":16,"items":{"type":"string","maxLength":200}}}},
                     {"type":"object","additionalProperties":false,"required":["operation","family"],
                      "properties":{"operation":{"const":"command"},"family":{"enum":["make","make_build","cargo_build","npm_build","go_build","npm_install","npm_ci","yarn_install","pnpm_install","pnpm_frozen"]},"tool":{"type":"string","maxLength":4}}}
                 ]}
@@ -1571,6 +1573,9 @@ mod tests {
             json!({"operation":"command","family":"make_build","tool":"pnpm"}),
             json!({"operation":"command","family":"make_build","script":"arbitrary"}),
             json!({"operation":"command","family":"npm_remove"}),
+            json!({"operation":"resolve_edit","active_files":["../unknown"]}),
+            json!({"operation":"resolve_edit","active_files":vec!["x";17]}),
+            json!({"operation":"resolve_edit","component":"/outside"}),
             json!({"operation":"approve"}),
         ] {
             let response = server
@@ -1589,6 +1594,33 @@ mod tests {
         let events = server.backend.events.lock().unwrap();
         assert!(
             matches!(events.as_slice(),[AgentEvent::SessionStarted(_),AgentEvent::ContextRequested(ContextRequested{action:Some(crate::applicability::ActionHint::Edit{target,..}),..})] if target=="app/file")
+        );
+    }
+
+    #[tokio::test]
+    async fn resolution_context_is_forwarded_without_requesting_a_tool_action() {
+        let server = server();
+        let response=server.handle_line(&modern_request(2,"tools/call",json!({
+            "name":"hardknock_query_context","arguments":{"task":"Edit core/foo.rs and aux/foo.rs",
+                "action":{"operation":"resolve_edit","component":"core","active_files":["core/foo.rs"]}}
+        }))).await.unwrap();
+        assert!(response.get("error").is_none(), "{response}");
+        let events = server.backend.events.lock().unwrap();
+        let [
+            AgentEvent::SessionStarted(_),
+            AgentEvent::ContextRequested(request),
+        ] = events.as_slice()
+        else {
+            panic!("expected only a context request")
+        };
+        let resolved = request
+            .action
+            .as_ref()
+            .unwrap()
+            .resolve(request.task.as_deref().unwrap(), &[])
+            .unwrap();
+        assert!(
+            matches!(resolved,crate::lesson::ActionPattern::FileOperation{pattern} if pattern=="core/foo.rs")
         );
     }
 
