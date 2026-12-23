@@ -7,7 +7,7 @@ hosted model is required for the offline demo.
 
 ## First run
 
-Install from a source checkout with `cargo install --locked --path .`.
+Follow the [source preview instructions](../README.md#try-it).
 Ensure the installation directory is on PATH. On a trusted machine with
 your agent installed, change to a clean Git project with a commit.
 

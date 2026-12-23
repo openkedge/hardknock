@@ -25,15 +25,17 @@ never override mandatory rules or grant permission to act.
 Use a trusted checkout of this pre-release source on macOS or glibc Linux.
 You need Git, Rust and Cargo (Rust 1.89 minimum), and a C compiler.
 The checkout pins a toolchain. The first build may download it and
-dependencies. With both cached, add `--offline` to the install command.
+dependencies. With both cached, add `--offline` to the build command.
 
 ```sh
-CARGO_PROFILE_DEV_DEBUG=0 cargo install --locked --path . --debug
-export PATH="${CARGO_HOME:-$HOME/.cargo}/bin:$PATH"
+preview="$HOME/.local/share/hardknock-preview"
+CARGO_PROFILE_DEV_DEBUG=0 cargo build --locked --bins --target-dir "$preview"
+export PATH="$preview/debug:$PATH"
 hardknock demo
 ```
 
-The unoptimized build without debug symbols keeps the first compile short. The demo itself runs
+Keep this dedicated build directory while connected. Repeat the PATH
+export with the same preview path in new shells. The demo itself runs
 offline in a disposable project without an agent, account or API key.
 Look for a failed baseline, a supported correction and a successful consumer.
 [Run seven local examples](docs/showcase.md) to see team transfer, stale
@@ -82,9 +84,10 @@ the [paired experiment](docs/learning-quickstart.md) before approving replay.
   checks only. [Managed effects](docs/effects.md) require explicit commit.
   Hardknock cannot intercept arbitrary external calls.
 - Pause correction learning with `hardknock learning mode off`. To update,
-  install the reviewed source again with `--force`, then run `hardknock upgrade`
-  with the same agent and mode. To remove, run `hardknock disconnect`
-  before `cargo uninstall hardknock`. This keeps the ledger and backups.
+  repeat the build from reviewed source, then run `hardknock upgrade` with
+  the same agent and mode. To remove, run `hardknock disconnect` before
+  removing the dedicated build directory and PATH entry. This keeps the
+  ledger and backups. See [source build diagnostics](docs/showcase.md#source-build-diagnostics).
 
 ## How much does it help?
 

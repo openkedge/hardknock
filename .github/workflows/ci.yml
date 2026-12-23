@@ -110,7 +110,7 @@ jobs:
         run: |
           set -euo pipefail
           install_root="${RUNNER_TEMP}/hardknock-install"
-          cargo +1.98.1 install --locked --path . --root "${install_root}"
+          cargo +1.98.1 install --locked --path . --root "${install_root}" --target-dir "$PWD/target"
           test -x "${install_root}/bin/hardknock"
           test -x "${install_root}/bin/hk-effect"
           test ! -e "${install_root}/bin/hardknock-test-adapter"
@@ -121,7 +121,8 @@ jobs:
           "${install_root}/bin/hk-effect" --version
           export HARDKNOCK_BIN="${install_root}/bin/hardknock"
           python3 scripts/showcase.py
-          python3 scripts/test_preview.py
+          python3 scripts/test_preview.py --expect-missing-manifest
+          HARDKNOCK_BIN="$PWD/target/release/hardknock" python3 scripts/test_preview.py
 
   installer:
     name: Installer (${{ matrix.os }}, ${{ matrix.shell }})

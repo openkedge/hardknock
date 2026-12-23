@@ -1,6 +1,6 @@
 # Seven offline examples
 
-Start with the [source install](../README.md#try-it). From that trusted
+Start with the [source build](../README.md#try-it). From that trusted
 checkout, with Git, Make, Python 3.10+ and standard POSIX tools available,
 run the following commands. The scripts look for the installed CLI on PATH.
 To select a specific build, export `HARDKNOCK_BIN` with its absolute path.
@@ -43,9 +43,20 @@ with a recovery point and disconnect. It checks the connection state,
 ledger retention and a clean project, then prints timings in milliseconds,
 exit codes and any degraded checks. It never starts a user service.
 
-In this fixture strict health can return 1 after files have been installed.
+## Source build diagnostics
+
+In this fixture strict health returns 1 after files have been installed.
 The test accepts only enumerated diagnostics for the absent optional config,
 source build, inactive Bridge and unqualified host. Unexpected checks fail
 the test. In a real installation inspect `hardknock doctor --strict` and
 [operations](operations.md) before proceeding. A configured runner or
 installed hook alone says nothing about live model behavior.
+
+A separate negative control covers Cargo installation under `bin/`.
+Hardknock requires the managed manifest in that layout. Cargo installs only
+the binaries, so strict health returns **2** even if setup wrote files.
+Use `python3 scripts/test_preview.py --expect-missing-manifest` only to
+test that failure in a disposable Cargo install. The test requires the
+managed check to block readiness. Never fabricate a manifest or treat that
+result as a verified release. If you already used Cargo install, disconnect
+before running `cargo uninstall hardknock` with the matching Cargo root.

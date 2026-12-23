@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 """Check an installed preview in disposable user homes. No live agents or daemons."""
+import argparse
 import json
 import os
 from pathlib import Path
@@ -11,7 +12,7 @@ from time import perf_counter
 from qualification.bench import ENV, commit, git, require
 
 
-def check_agent(base, agent, binary):
+def check_agent(base, agent, binary, missing_manifest):
     user = base / agent
     tools = user / "bin"
     repo = user / "repo"
@@ -25,7 +26,6 @@ def check_agent(base, agent, binary):
     env = dict(ENV, HOME=str(user), PATH=f'{tools}:{ENV["PATH"]}')
     timings = {}
     exits = {}
-
     diagnostics = {}
 
     def run(name, *args):
@@ -34,10 +34,12 @@ def check_agent(base, agent, binary):
                                 stdin=subprocess.DEVNULL, capture_output=True)
         timings[name] = round((perf_counter() - begin) * 1000)
         exits[name] = result.returncode
-        require(result.returncode in ((0, 1) if name in ("connect", "upgrade") else (0,)),
-                f"{name} exited {result.returncode}: {result.stderr[-300:]!r}")
+        maintenance = name in ("connect", "upgrade")
+        expected_exit = (2 if missing_manifest else 1) if maintenance else 0
+        require(result.returncode == expected_exit,
+                f"{name} expected exit {expected_exit}, got {result.returncode}")
         value = json.loads(result.stdout)
-        if name in ("connect", "upgrade"):
+        if maintenance:
             report = value["result"]["health"]["report"]
             diagnostics[name] = {c["id"]: c["status"] for c in report["checks"]
                                  if c["status"] != "passed"}
@@ -46,7 +48,16 @@ def check_agent(base, agent, binary):
                         "release.managed_integrity": "warning",
                         "bridge.liveness": "warning",
                         "integrations.compatibility": "unavailable"}
-            require(report["exit_code"] == result.returncode and
+            integrity = next(c for c in report["checks"] if c["id"] == "release.managed_integrity")
+            if missing_manifest:
+                expected["release.managed_integrity"] = "unavailable"
+                require(integrity["required"] and integrity["details"]["installation"] == "managed",
+                        "missing manifest did not block readiness")
+            else:
+                require(integrity["details"]["installation"] == "source_build",
+                        "expected checkout build")
+            require(not report["strict_ready"] and report["exit_code"] == result.returncode
+                    and integrity["status"] == expected[integrity["id"]] and
                     diagnostics[name].items() <= expected.items(),
                     f"unexpected {name} health: {diagnostics[name]}")
         return value
@@ -76,9 +87,15 @@ def check_agent(base, agent, binary):
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--expect-missing-manifest", action="store_true",
+                        help="negative control for a Cargo install under bin/ without release assets")
+    options = parser.parse_args()
     cli = os.environ.get("HARDKNOCK_BIN") or shutil.which("hardknock")
     if not cli:
         raise SystemExit("Install hardknock or set HARDKNOCK_BIN to the built CLI.")
     with tempfile.TemporaryDirectory() as directory:
         for host in ("claude", "codex"):
-            print(json.dumps(check_agent(Path(directory).resolve(), host, Path(cli).resolve())))
+            result = check_agent(Path(directory).resolve(), host, Path(cli).resolve(),
+                                 options.expect_missing_manifest)
+            print(json.dumps(result))
