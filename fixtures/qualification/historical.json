@@ -1,0 +1,15 @@
+{
+  "commit": "d7c764904ef6abdbbe52d5057fe152cd3e80d410",
+  "sha256": {
+    "docs/experience-transfer-evaluation.md": "b6c008d53a0066485c1c25b4d407837d05fefffac84cd4b29facb631170ba5dd",
+    "docs/benchmarks/experience-transfer-v1.json": "1cc000591fde56ac35afdc0da7a6e7847edea7e0b62e63aa6b69eafa26c6cfd8",
+    "fixtures/transfer/deterministic.json": "edbca161cbd17942d26c3f60018b5cfb556c4bfb3494407eff4fdb0b6c6309a2",
+    "fixtures/transfer/held-out.json": "488ffa698f3521c5cc53c739d38f48ae9e129557f0d9a5534e926e6c4dac3d1f",
+    "scripts/benchmark-transfer.sh": "f707a0acb81acc92a8fb841b4a7968a2fc575c20a556c9b14618fe25d6392146",
+    "tests/transfer_benchmark.rs": "baeebcc4bf79feed7baea34968bf77f634fe4d84c04a747e3eabc885e13ab818",
+    "src/cli/transfer/mod.rs": "865e30eefebe0d2e3030901d7b364bfcbc539e27f01c6bc2deb1f560c5e636bd",
+    "src/cli/transfer/corpus.rs": "ba867785bb4965579fa88f0e63b8ab68b50206249fe12d9f01e6bac55188177d",
+    "src/cli/transfer/report.rs": "817fd64267e5f9b7dfd6572662c01ade832dfd41b6317e2cc055a047a4d99063",
+    "src/cli/transfer/live.rs": "5f08fd74d6329b2f4f3f04f435695ea938e2d5bbd1e9b0e87847dacf0ad9b77b"
+  }
+}

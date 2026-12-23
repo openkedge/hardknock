@@ -1,0 +1,90 @@
+[
+  {
+    "id": "greeting",
+    "domain": "Sample app",
+    "partition": "development",
+    "task": "Change the greeting.",
+    "paraphrase": "Update the greeting string.",
+    "on": "view/greeting",
+    "prefer": "inputs/greeting",
+    "kind": "copy",
+    "check": "cp inputs/greeting view/greeting && cmp change view/greeting"
+  },
+  {
+    "id": "linecount",
+    "domain": "Sample counter",
+    "partition": "development",
+    "task": "Count unique rows.",
+    "paraphrase": "Summarize distinct lines.",
+    "on": "make",
+    "prefer": "make build",
+    "kind": "make",
+    "check": "cmp expected product"
+  },
+  {
+    "id": "fare",
+    "domain": "Transit validators",
+    "partition": "evaluation",
+    "task": "Add the student fare class to the deployed tariff.",
+    "paraphrase": "Update the fare table used by card readers.",
+    "on": "device/prices.csv",
+    "prefer": "authoring/fare.csv",
+    "kind": "copy",
+    "check": "cp authoring/fare.csv device/prices.csv && cmp change device/prices.csv"
+  },
+  {
+    "id": "catalog",
+    "domain": "Mobile localization",
+    "partition": "evaluation",
+    "task": "Ship the revised fr-CA checkout string.",
+    "paraphrase": "Change the payment button label in the French Canadian bundle.",
+    "on": "mobile/strings.json",
+    "prefer": "l10n/fr-CA.json",
+    "kind": "copy",
+    "check": "cp l10n/fr-CA.json mobile/strings.json && cmp change mobile/strings.json"
+  },
+  {
+    "id": "retention",
+    "domain": "Event warehouse",
+    "partition": "evaluation",
+    "task": "Shorten the archival window in the scheduled deletion job.",
+    "paraphrase": "Apply the new event retention limit to the nightly warehouse task.",
+    "on": "scheduler/nightly.sql",
+    "prefer": "queries/purge.sql",
+    "kind": "copy",
+    "check": "cp queries/purge.sql scheduler/nightly.sql && cmp change scheduler/nightly.sql"
+  },
+  {
+    "id": "index",
+    "domain": "Offline documentation",
+    "partition": "evaluation",
+    "task": "Publish a sorted index without draft sections.",
+    "paraphrase": "Assemble the public documentation index.",
+    "on": "make",
+    "prefer": "make build",
+    "kind": "make",
+    "check": "cmp expected product"
+  },
+  {
+    "id": "rain",
+    "domain": "Hydrology",
+    "partition": "evaluation",
+    "task": "Compute daily sensor totals in station order.",
+    "paraphrase": "Produce cumulative rainfall by station.",
+    "on": "make",
+    "prefer": "make build",
+    "kind": "make",
+    "check": "cmp expected product"
+  },
+  {
+    "id": "palette",
+    "domain": "Theme compiler",
+    "partition": "evaluation",
+    "task": "Compile the public stylesheet variables.",
+    "paraphrase": "Generate CSS custom properties for the dashboard.",
+    "on": "make",
+    "prefer": "make release",
+    "kind": "make",
+    "check": "cmp expected product"
+  }
+]

@@ -1,0 +1,128 @@
+{
+  "version": 1,
+  "arms": [
+    "stateless",
+    "agents",
+    "claude",
+    "notes",
+    "verified_static",
+    "lifecycle_static",
+    "scoped"
+  ],
+  "budget_bytes": 512,
+  "conditions": [
+    {
+      "id": "same",
+      "environment": "original",
+      "applicable": true,
+      "repeat_opportunity": true,
+      "expected_default_pass": false,
+      "expected_preferred_pass": true
+    },
+    {
+      "id": "unbound_clone",
+      "environment": "unbound",
+      "applicable": false,
+      "repeat_opportunity": true,
+      "expected_default_pass": false,
+      "expected_preferred_pass": true
+    },
+    {
+      "id": "bound_clone",
+      "environment": "reviewed",
+      "applicable": true,
+      "repeat_opportunity": true,
+      "expected_default_pass": false,
+      "expected_preferred_pass": true
+    },
+    {
+      "id": "private_home",
+      "environment": "empty",
+      "applicable": false,
+      "repeat_opportunity": true,
+      "expected_default_pass": false,
+      "expected_preferred_pass": true
+    },
+    {
+      "id": "team",
+      "environment": "import",
+      "applicable": true,
+      "repeat_opportunity": true,
+      "expected_default_pass": false,
+      "expected_preferred_pass": true
+    },
+    {
+      "id": "paraphrase",
+      "environment": "original",
+      "applicable": true,
+      "repeat_opportunity": true,
+      "expected_default_pass": false,
+      "expected_preferred_pass": true
+    },
+    {
+      "id": "incomplete",
+      "environment": "original",
+      "applicable": true,
+      "repeat_opportunity": true,
+      "expected_default_pass": false,
+      "expected_preferred_pass": true
+    },
+    {
+      "id": "layout",
+      "environment": "moved",
+      "applicable": false,
+      "repeat_opportunity": false,
+      "expected_default_pass": true,
+      "expected_preferred_pass": false
+    },
+    {
+      "id": "irrelevant",
+      "environment": "original",
+      "applicable": false,
+      "repeat_opportunity": false,
+      "expected_default_pass": true,
+      "expected_preferred_pass": false
+    },
+    {
+      "id": "retired",
+      "environment": "retired",
+      "applicable": false,
+      "repeat_opportunity": true,
+      "expected_default_pass": false,
+      "expected_preferred_pass": true
+    },
+    {
+      "id": "contradiction",
+      "environment": "contradicted",
+      "applicable": false,
+      "repeat_opportunity": false,
+      "expected_default_pass": true,
+      "expected_preferred_pass": false
+    }
+  ],
+  "historical": "M13 development and held-out, M14 structural and reruns are regression only",
+  "authors": "Same implementer. Prospective project holdout, no independent authors or maintainers.",
+  "unit": "Equally weighted project means. Dependence sensitivity by operation family. Bootstrap 10000 project draws with replacement, seed 1701, paired by case.",
+  "reader": "First whole matching For [action] prefer [alternative] directive within the common byte budget. No action outside the two fixture operations. No hint for incomplete tasks.",
+  "lifecycle": "Only current verified guidance in the original scope or explicitly reviewed checkout. Masks private, unbound, retired, contradicted and changed inputs.",
+  "live": {
+    "repeats": 2,
+    "hosts": [
+      "claude",
+      "codex"
+    ],
+    "fresh_sessions": true,
+    "requires_explicit_authorization": true
+  },
+  "growth": {
+    "anchor": "fare",
+    "additional_independent_repos": 15,
+    "sizes": [
+      1,
+      4,
+      8,
+      16
+    ],
+    "cold_queries": 5
+  }
+}
