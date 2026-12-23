@@ -166,7 +166,7 @@ pub enum ExperimentQuality {
     Invalid,
 }
 
-#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct ExperimentCapabilities {
     /// Empty means the managed Reality only. Arbitrary paths are unsupported.

@@ -8,3 +8,4 @@ mod comparison;
 pub use comparison::*;
 mod orchestrator;
 pub use orchestrator::ExperimentOrchestrator;
+pub mod discretion;

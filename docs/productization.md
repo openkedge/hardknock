@@ -88,3 +88,7 @@ does not qualify a live host, confer execution authority, or publish a release.
   add intermediate attempts to the two managed adapters with digest-approved
   checks. See [qualification](compatibility-matrix.md#native-learning-qualification-m15)
   and [onboarding measurements](quiet-learning.md#fixture-measurements).
+- **M16.** [Counterfactual learning](counterfactual-learning.md) compares
+  six retention strategies in 12 controlled sequences. Revalidation and
+  context invalidation each completed 11 tasks. These observations are
+  isolated from ordinary learning and confer no execution authority.

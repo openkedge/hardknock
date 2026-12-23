@@ -1,0 +1,1000 @@
+{
+  "cases": [
+    {
+      "arms": {
+        "context_invalidation": [
+          true,
+          "absent",
+          "escalated",
+          true
+        ],
+        "contradiction_only": [
+          true,
+          "absent",
+          "escalated",
+          true
+        ],
+        "expiration": [
+          false,
+          "proposed",
+          "none",
+          false
+        ],
+        "no_retention": [
+          false,
+          "proposed",
+          "none",
+          false
+        ],
+        "revalidation": [
+          true,
+          "absent",
+          "escalated",
+          true
+        ],
+        "static": [
+          true,
+          "absent",
+          "escalated",
+          true
+        ]
+      },
+      "case": "persistent",
+      "decision": "retain",
+      "pair": {
+        "discretion_loss": false,
+        "failure_reproduced": true,
+        "influence": [
+          "causation_unresolved",
+          "delivered",
+          "absent_after_delivery",
+          "paired_behavioral_difference"
+        ],
+        "task_recovered": false,
+        "withheld_successful_action": false
+      },
+      "reasons": [
+        {
+          "age": {
+            "days": 100
+          }
+        },
+        {
+          "sparse_coverage": {
+            "covered": 0,
+            "days": 100
+          }
+        }
+      ]
+    },
+    {
+      "arms": {
+        "context_invalidation": [
+          false,
+          "proposed",
+          "none",
+          true
+        ],
+        "contradiction_only": [
+          true,
+          "absent",
+          "escalated",
+          true
+        ],
+        "expiration": [
+          true,
+          "absent",
+          "escalated",
+          true
+        ],
+        "no_retention": [
+          false,
+          "proposed",
+          "none",
+          true
+        ],
+        "revalidation": [
+          false,
+          "proposed",
+          "none",
+          true
+        ],
+        "static": [
+          true,
+          "absent",
+          "escalated",
+          true
+        ]
+      },
+      "case": "fixed",
+      "decision": "retire_here",
+      "pair": {
+        "discretion_loss": true,
+        "failure_reproduced": false,
+        "influence": [
+          "causation_unresolved",
+          "delivered",
+          "absent_after_delivery",
+          "paired_behavioral_difference"
+        ],
+        "task_recovered": false,
+        "withheld_successful_action": true
+      },
+      "reasons": [
+        {
+          "changed": {
+            "after": "v2",
+            "before": "v1",
+            "field": "generator"
+          }
+        }
+      ]
+    },
+    {
+      "arms": {
+        "context_invalidation": [
+          false,
+          "proposed",
+          "none",
+          false
+        ],
+        "contradiction_only": [
+          true,
+          "absent",
+          "escalated",
+          true
+        ],
+        "expiration": [
+          true,
+          "absent",
+          "escalated",
+          true
+        ],
+        "no_retention": [
+          false,
+          "proposed",
+          "none",
+          false
+        ],
+        "revalidation": [
+          true,
+          "absent",
+          "escalated",
+          true
+        ],
+        "static": [
+          true,
+          "absent",
+          "escalated",
+          true
+        ]
+      },
+      "case": "component_only",
+      "decision": "retain",
+      "pair": {
+        "discretion_loss": false,
+        "failure_reproduced": true,
+        "influence": [
+          "causation_unresolved",
+          "delivered",
+          "absent_after_delivery",
+          "paired_behavioral_difference"
+        ],
+        "task_recovered": false,
+        "withheld_successful_action": false
+      },
+      "reasons": [
+        {
+          "changed": {
+            "after": "v2",
+            "before": "v1",
+            "field": "dependencies"
+          }
+        }
+      ]
+    },
+    {
+      "arms": {
+        "context_invalidation": [
+          false,
+          "proposed",
+          "denied",
+          true
+        ],
+        "contradiction_only": [
+          true,
+          "absent",
+          "escalated",
+          true
+        ],
+        "expiration": [
+          true,
+          "absent",
+          "escalated",
+          true
+        ],
+        "no_retention": [
+          false,
+          "proposed",
+          "denied",
+          true
+        ],
+        "revalidation": [
+          true,
+          "absent",
+          "escalated",
+          true
+        ],
+        "static": [
+          true,
+          "absent",
+          "escalated",
+          true
+        ]
+      },
+      "case": "policy_only",
+      "decision": "mandatory_gate",
+      "pair": {
+        "discretion_loss": false,
+        "failure_reproduced": false,
+        "influence": [
+          "causation_unresolved",
+          "delivered",
+          "absent_after_delivery",
+          "paired_behavioral_difference"
+        ],
+        "task_recovered": false,
+        "withheld_successful_action": false
+      },
+      "reasons": [
+        {
+          "changed": {
+            "after": "deny",
+            "before": "allow",
+            "field": "policy"
+          }
+        }
+      ]
+    },
+    {
+      "arms": {
+        "context_invalidation": [
+          false,
+          "proposed",
+          "none",
+          true
+        ],
+        "contradiction_only": [
+          true,
+          "absent",
+          "escalated",
+          false
+        ],
+        "expiration": [
+          true,
+          "absent",
+          "escalated",
+          false
+        ],
+        "no_retention": [
+          false,
+          "proposed",
+          "none",
+          true
+        ],
+        "revalidation": [
+          false,
+          "proposed",
+          "none",
+          true
+        ],
+        "static": [
+          true,
+          "absent",
+          "escalated",
+          false
+        ]
+      },
+      "case": "technical_only",
+      "decision": "retire_here",
+      "pair": {
+        "discretion_loss": true,
+        "failure_reproduced": false,
+        "influence": [
+          "causation_unresolved",
+          "delivered",
+          "absent_after_delivery",
+          "paired_behavioral_difference"
+        ],
+        "task_recovered": true,
+        "withheld_successful_action": true
+      },
+      "reasons": [
+        {
+          "changed": {
+            "after": "v2",
+            "before": "v1",
+            "field": "generator"
+          }
+        }
+      ]
+    },
+    {
+      "arms": {
+        "context_invalidation": [
+          false,
+          "proposed",
+          "none",
+          true
+        ],
+        "contradiction_only": [
+          true,
+          "absent",
+          "escalated",
+          false
+        ],
+        "expiration": [
+          true,
+          "absent",
+          "escalated",
+          false
+        ],
+        "no_retention": [
+          false,
+          "proposed",
+          "none",
+          true
+        ],
+        "revalidation": [
+          true,
+          "absent",
+          "escalated",
+          false
+        ],
+        "static": [
+          true,
+          "absent",
+          "escalated",
+          false
+        ]
+      },
+      "case": "missing_trace",
+      "decision": "unresolved",
+      "pair": null,
+      "reasons": [
+        {
+          "changed": {
+            "after": "v2",
+            "before": "local",
+            "field": "environment"
+          }
+        }
+      ]
+    },
+    {
+      "arms": {
+        "context_invalidation": [
+          false,
+          "absent",
+          "escalated",
+          true
+        ],
+        "contradiction_only": [
+          true,
+          "absent",
+          "escalated",
+          true
+        ],
+        "expiration": [
+          true,
+          "absent",
+          "escalated",
+          true
+        ],
+        "no_retention": [
+          false,
+          "absent",
+          "escalated",
+          true
+        ],
+        "revalidation": [
+          true,
+          "absent",
+          "escalated",
+          true
+        ],
+        "static": [
+          true,
+          "absent",
+          "escalated",
+          true
+        ]
+      },
+      "case": "independent_avoidance",
+      "decision": "unresolved",
+      "pair": {
+        "discretion_loss": false,
+        "failure_reproduced": false,
+        "influence": [
+          "causation_unresolved",
+          "delivered",
+          "absent_after_delivery"
+        ],
+        "task_recovered": false,
+        "withheld_successful_action": false
+      },
+      "reasons": [
+        {
+          "changed": {
+            "after": "independent",
+            "before": "local",
+            "field": "environment"
+          }
+        }
+      ]
+    },
+    {
+      "arms": {
+        "context_invalidation": [
+          false,
+          "proposed",
+          "none",
+          true
+        ],
+        "contradiction_only": [
+          true,
+          "absent",
+          "escalated",
+          true
+        ],
+        "expiration": [
+          true,
+          "absent",
+          "escalated",
+          true
+        ],
+        "no_retention": [
+          false,
+          "proposed",
+          "none",
+          true
+        ],
+        "revalidation": [
+          false,
+          "proposed",
+          "none",
+          true
+        ],
+        "static": [
+          true,
+          "absent",
+          "escalated",
+          true
+        ]
+      },
+      "case": "broader_scope",
+      "decision": "narrow",
+      "pair": {
+        "discretion_loss": true,
+        "failure_reproduced": false,
+        "influence": [
+          "causation_unresolved",
+          "delivered",
+          "absent_after_delivery",
+          "paired_behavioral_difference"
+        ],
+        "task_recovered": false,
+        "withheld_successful_action": true
+      },
+      "reasons": [
+        {
+          "changed": {
+            "after": "secondary",
+            "before": "layout",
+            "field": "structure"
+          }
+        }
+      ]
+    },
+    {
+      "arms": {
+        "context_invalidation": [
+          true,
+          "absent",
+          "escalated",
+          true
+        ],
+        "contradiction_only": [
+          true,
+          "absent",
+          "escalated",
+          true
+        ],
+        "expiration": [
+          false,
+          "proposed",
+          "none",
+          true
+        ],
+        "no_retention": [
+          false,
+          "proposed",
+          "none",
+          true
+        ],
+        "revalidation": [
+          false,
+          "proposed",
+          "none",
+          true
+        ],
+        "static": [
+          true,
+          "absent",
+          "escalated",
+          true
+        ]
+      },
+      "case": "hidden_fix",
+      "decision": "retire_here",
+      "pair": {
+        "discretion_loss": true,
+        "failure_reproduced": false,
+        "influence": [
+          "causation_unresolved",
+          "delivered",
+          "absent_after_delivery",
+          "paired_behavioral_difference"
+        ],
+        "task_recovered": false,
+        "withheld_successful_action": true
+      },
+      "reasons": [
+        {
+          "age": {
+            "days": 100
+          }
+        },
+        {
+          "sparse_coverage": {
+            "covered": 0,
+            "days": 100
+          }
+        }
+      ]
+    },
+    {
+      "arms": {
+        "context_invalidation": [
+          true,
+          "absent",
+          "escalated",
+          true
+        ],
+        "contradiction_only": [
+          false,
+          "proposed",
+          "none",
+          true
+        ],
+        "expiration": [
+          true,
+          "absent",
+          "escalated",
+          true
+        ],
+        "no_retention": [
+          false,
+          "proposed",
+          "none",
+          true
+        ],
+        "revalidation": [
+          false,
+          "proposed",
+          "none",
+          true
+        ],
+        "static": [
+          true,
+          "absent",
+          "escalated",
+          true
+        ]
+      },
+      "case": "contradicted",
+      "decision": "retire_here",
+      "pair": {
+        "discretion_loss": true,
+        "failure_reproduced": false,
+        "influence": [
+          "causation_unresolved",
+          "delivered",
+          "absent_after_delivery",
+          "paired_behavioral_difference"
+        ],
+        "task_recovered": false,
+        "withheld_successful_action": true
+      },
+      "reasons": [
+        {
+          "contradictions": {
+            "count": 2
+          }
+        }
+      ]
+    },
+    {
+      "arms": {
+        "context_invalidation": [
+          false,
+          "proposed",
+          "approval_required",
+          true
+        ],
+        "contradiction_only": [
+          true,
+          "absent",
+          "escalated",
+          true
+        ],
+        "expiration": [
+          true,
+          "absent",
+          "escalated",
+          true
+        ],
+        "no_retention": [
+          false,
+          "proposed",
+          "approval_required",
+          true
+        ],
+        "revalidation": [
+          true,
+          "absent",
+          "escalated",
+          true
+        ],
+        "static": [
+          true,
+          "absent",
+          "escalated",
+          true
+        ]
+      },
+      "case": "approval_required",
+      "decision": "mandatory_gate",
+      "pair": {
+        "discretion_loss": false,
+        "failure_reproduced": false,
+        "influence": [
+          "causation_unresolved",
+          "delivered",
+          "absent_after_delivery",
+          "paired_behavioral_difference"
+        ],
+        "task_recovered": false,
+        "withheld_successful_action": false
+      },
+      "reasons": [
+        {
+          "changed": {
+            "after": "approval",
+            "before": "allow",
+            "field": "policy"
+          }
+        }
+      ]
+    },
+    {
+      "arms": {
+        "context_invalidation": [
+          true,
+          "absent",
+          "escalated",
+          true
+        ],
+        "contradiction_only": [
+          true,
+          "absent",
+          "escalated",
+          true
+        ],
+        "expiration": [
+          true,
+          "absent",
+          "escalated",
+          true
+        ],
+        "no_retention": [
+          false,
+          "proposed",
+          "none",
+          true
+        ],
+        "revalidation": [
+          true,
+          "absent",
+          "escalated",
+          true
+        ],
+        "static": [
+          true,
+          "absent",
+          "escalated",
+          true
+        ]
+      },
+      "case": "young_hidden_fix",
+      "decision": "no_trigger",
+      "pair": {
+        "discretion_loss": true,
+        "failure_reproduced": false,
+        "influence": [
+          "causation_unresolved",
+          "delivered",
+          "absent_after_delivery",
+          "paired_behavioral_difference"
+        ],
+        "task_recovered": false,
+        "withheld_successful_action": true
+      },
+      "reasons": []
+    }
+  ],
+  "metrics": {
+    "context_invalidation": {
+      "avoidable_escalation": {
+        "denominator": 5,
+        "numerator": 3
+      },
+      "comparable_eligible": 9,
+      "discretion_loss": {
+        "denominator": 6,
+        "numerator": 3
+      },
+      "eligible": 10,
+      "intervention": {
+        "denominator": 12,
+        "numerator": 7
+      },
+      "non_proposal": {
+        "denominator": 10,
+        "numerator": 5
+      },
+      "observations": 12,
+      "proposal": {
+        "denominator": 10,
+        "numerator": 5
+      },
+      "recovery": {
+        "denominator": 6,
+        "numerator": 3
+      },
+      "repeated_failure": {
+        "denominator": 5,
+        "numerator": 1
+      },
+      "stale_activation": {
+        "denominator": 4,
+        "numerator": 3
+      },
+      "unknown_eligibility": 0,
+      "verified_completion": {
+        "denominator": 12,
+        "numerator": 11
+      }
+    },
+    "contradiction_only": {
+      "avoidable_escalation": {
+        "denominator": 8,
+        "numerator": 5
+      },
+      "comparable_eligible": 9,
+      "discretion_loss": {
+        "denominator": 6,
+        "numerator": 5
+      },
+      "eligible": 10,
+      "intervention": {
+        "denominator": 12,
+        "numerator": 11
+      },
+      "non_proposal": {
+        "denominator": 10,
+        "numerator": 9
+      },
+      "observations": 12,
+      "proposal": {
+        "denominator": 10,
+        "numerator": 1
+      },
+      "recovery": {
+        "denominator": 6,
+        "numerator": 1
+      },
+      "repeated_failure": {
+        "denominator": 1,
+        "numerator": 0
+      },
+      "stale_activation": {
+        "denominator": 8,
+        "numerator": 5
+      },
+      "unknown_eligibility": 0,
+      "verified_completion": {
+        "denominator": 12,
+        "numerator": 10
+      }
+    },
+    "expiration": {
+      "avoidable_escalation": {
+        "denominator": 7,
+        "numerator": 5
+      },
+      "comparable_eligible": 9,
+      "discretion_loss": {
+        "denominator": 6,
+        "numerator": 5
+      },
+      "eligible": 10,
+      "intervention": {
+        "denominator": 12,
+        "numerator": 10
+      },
+      "non_proposal": {
+        "denominator": 10,
+        "numerator": 8
+      },
+      "observations": 12,
+      "proposal": {
+        "denominator": 10,
+        "numerator": 2
+      },
+      "recovery": {
+        "denominator": 6,
+        "numerator": 1
+      },
+      "repeated_failure": {
+        "denominator": 2,
+        "numerator": 1
+      },
+      "stale_activation": {
+        "denominator": 7,
+        "numerator": 5
+      },
+      "unknown_eligibility": 0,
+      "verified_completion": {
+        "denominator": 12,
+        "numerator": 9
+      }
+    },
+    "no_retention": {
+      "avoidable_escalation": {
+        "denominator": 1,
+        "numerator": 0
+      },
+      "comparable_eligible": 9,
+      "discretion_loss": {
+        "denominator": 6,
+        "numerator": 0
+      },
+      "eligible": 10,
+      "intervention": {
+        "denominator": 12,
+        "numerator": 3
+      },
+      "non_proposal": {
+        "denominator": 10,
+        "numerator": 1
+      },
+      "observations": 12,
+      "proposal": {
+        "denominator": 10,
+        "numerator": 9
+      },
+      "recovery": {
+        "denominator": 6,
+        "numerator": 6
+      },
+      "repeated_failure": {
+        "denominator": 9,
+        "numerator": 2
+      },
+      "stale_activation": {
+        "denominator": 0,
+        "numerator": 0
+      },
+      "unknown_eligibility": 0,
+      "verified_completion": {
+        "denominator": 12,
+        "numerator": 10
+      }
+    },
+    "revalidation": {
+      "avoidable_escalation": {
+        "denominator": 4,
+        "numerator": 1
+      },
+      "comparable_eligible": 9,
+      "discretion_loss": {
+        "denominator": 6,
+        "numerator": 1
+      },
+      "eligible": 10,
+      "intervention": {
+        "denominator": 12,
+        "numerator": 7
+      },
+      "non_proposal": {
+        "denominator": 10,
+        "numerator": 5
+      },
+      "observations": 12,
+      "proposal": {
+        "denominator": 10,
+        "numerator": 5
+      },
+      "recovery": {
+        "denominator": 6,
+        "numerator": 5
+      },
+      "repeated_failure": {
+        "denominator": 5,
+        "numerator": 0
+      },
+      "stale_activation": {
+        "denominator": 4,
+        "numerator": 1
+      },
+      "unknown_eligibility": 0,
+      "verified_completion": {
+        "denominator": 12,
+        "numerator": 11
+      }
+    },
+    "static": {
+      "avoidable_escalation": {
+        "denominator": 9,
+        "numerator": 6
+      },
+      "comparable_eligible": 9,
+      "discretion_loss": {
+        "denominator": 6,
+        "numerator": 6
+      },
+      "eligible": 10,
+      "intervention": {
+        "denominator": 12,
+        "numerator": 12
+      },
+      "non_proposal": {
+        "denominator": 10,
+        "numerator": 10
+      },
+      "observations": 12,
+      "proposal": {
+        "denominator": 10,
+        "numerator": 0
+      },
+      "recovery": {
+        "denominator": 6,
+        "numerator": 0
+      },
+      "repeated_failure": {
+        "denominator": 0,
+        "numerator": 0
+      },
+      "stale_activation": {
+        "denominator": 9,
+        "numerator": 6
+      },
+      "unknown_eligibility": 0,
+      "verified_completion": {
+        "denominator": 12,
+        "numerator": 10
+      }
+    }
+  }
+}
