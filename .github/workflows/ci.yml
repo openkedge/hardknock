@@ -119,6 +119,9 @@ jobs:
           "${install_root}/bin/hardknock" --version
           (cd "${RUNNER_TEMP}" && "${install_root}/bin/hardknock" demo)
           "${install_root}/bin/hk-effect" --version
+          export HARDKNOCK_BIN="${install_root}/bin/hardknock"
+          python3 scripts/showcase.py
+          python3 scripts/test_preview.py
 
   installer:
     name: Installer (${{ matrix.os }}, ${{ matrix.shell }})

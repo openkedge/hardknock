@@ -880,7 +880,7 @@ The full custom predicate must also bind `$HK_CANDIDATE_TAG`,
 `$HK_SOURCE_TREE`, the promotion-record digest, and the complete asset-digest
 map. The release workflow performs that full comparison. The installer must at
 least enforce the selected archive fields above before executing it. The
-copy-paste bootstrap verification in `README.md` implements the same two-pass
+copy-paste [bootstrap verification](release-verification.md) implements the same two-pass
 contract without requiring a separate `jq` or Python installation.
 
 After those checks, invoke the bootstrap with

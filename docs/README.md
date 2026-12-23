@@ -4,6 +4,8 @@ Start with the [root README](../README.md) for a runnable example and current st
 
 ## Start and understand
 
+- [Offline developer showcase](showcase.md) runs seven scripted examples and checks a disposable installation.
+- [Binary verification](release-verification.md) preserves the operator bootstrap procedure.
 - [M17 qualification report](independent-evaluation.md) compares scoped retrieval with maintained guidance and records live-agent gaps.
 - [Counterfactual learning](counterfactual-learning.md) covers opt-in decision observations and disposable lesson visibility trials.
 - [Action-aware retrieval](action-aware-retrieval.md) explains operation hints, abstentions and per-scenario results.

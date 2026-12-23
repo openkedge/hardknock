@@ -1,20 +1,20 @@
 # Hardknock
 
-**Learn from verified coding corrections.**
+**Stop AI agents from repeating the same mistakes.**
 
-Hardknock learns from a failed attempt, a correction and an independent
-check. After a controlled comparison supports the correction, another
-session can receive the lesson before repeating the mistake.
+An agent edits a generated client. The next build erases the change.
+Hardknock records the failed check, tests the correction and gives a fresh
+session advice when the same work comes up again.
 
-In [18 historical simulations](docs/experience-transfer-evaluation.md),
-Hardknock completed 13 tasks, a stateless reader completed 7 and a
-curated static guide completed 17. An [action-aware rerun](docs/action-aware-retrieval.md)
-completed 16 of those same tasks with zero scope violations.
+| In the offline demo | What happens |
+| --- | --- |
+| First attempt | Editing `generated/client.py` fails after regeneration. |
+| Verified correction | Editing `templates/client.j2` passes. Replaying both attempts from the same commit confirms the difference. |
+| Fresh session | A scripted consumer gets the template hint and passes the check. Asking about `other.py` returns no advice. |
 
-In a [separate scripted comparison](docs/independent-evaluation.md),
-Hardknock completed 38 of 66 tasks, a stateless reader completed 18,
-and static guidance kept current with the same verified lessons completed
-43. Live-agent improvement remains unverified.
+Keep lasting rules in **AGENTS.md**. Hardknock adds evidence about what
+worked, where it applies and when the advice should stop. A lesson can
+never override mandatory rules or grant permission to act.
 
 <p align="center">
   <img src="hardknock-murph.png" alt="Murph, the Hardknock axolotl, holding a wrench and an experiment checklist" width="200">
@@ -22,76 +22,87 @@ and static guidance kept current with the same verified lessons completed
 
 ## Try it
 
-Build from this checkout on Linux or macOS with Git, Rust 1.89 or later,
-Cargo and a C compiler. The first build downloads dependencies.
+Use a trusted checkout of this pre-release source on macOS or glibc Linux.
+You need Git, Rust and Cargo (Rust 1.89 minimum), and a C compiler.
+The checkout pins a toolchain. The first build may download it and
+dependencies. With both cached, add `--offline` to the install command.
 
 ```sh
-cargo install --locked --path .
+CARGO_PROFILE_DEV_DEBUG=0 cargo install --locked --path . --debug
+export PATH="${CARGO_HOME:-$HOME/.cargo}/bin:$PATH"
 hardknock demo
 ```
 
-The offline demo creates a disposable project and uses simulated agents.
-One edits `generated/client.py`. Regeneration overwrites the edit. A second
-attempt edits `templates/client.j2` and passes the check. Hardknock repeats
-both approaches from the same commit. A fresh session gets the template
-advice for the client and no advice for `other.py`. No model account is needed.
+The unoptimized build without debug symbols keeps the first compile short. The demo itself runs
+offline in a disposable project without an agent, account or API key.
+Look for a failed baseline, a supported correction and a successful consumer.
+[Run seven local examples](docs/showcase.md) to see team transfer, stale
+advice and recovery after a lost response.
 
-## Start in your repository
+## Connect your agent
 
-In a clean Git checkout with at least one commit, choose your installed host.
+In a trusted, clean Git project with at least one commit and your agent
+installed, choose one setup. Add `--dry-run` to `connect` to preview changes.
+The default manages a user service. Add `--mode ci` for an on-demand Bridge.
+
+**Claude Code** uses managed hooks.
 
 ```sh
 hardknock init
 hardknock connect --agent claude
+hardknock status
 ```
 
-For Codex, use `hardknock connect --agent codex` as the second command.
-Claude uses managed hooks. Codex uses the App Server runner for tasks
-launched with `hardknock integrate codex run 'TASK'`. Connection does
-not intercept other Codex sessions. Add `--dry-run` to preview setup.
+**Codex** uses its App Server through the Hardknock runner.
 
-Initialization suggests checks. Review the project and explicitly approve
-a trusted check before relying on independent verification. For a Rust
-project, preview it with `hardknock learning verify --check 'cargo test'`.
-Without checks, an agent's success report remains unverified.
-In supported sessions, repeating the final approved command after work
-can capture [failure and recovery within one turn](docs/learning-episodes.md#native-checkpoints).
-Use `hardknock status` for the latest capture and delivery diagnostics.
+```sh
+hardknock init
+hardknock connect --agent codex
+hardknock status
+```
 
-## A real correction
+Launch a Codex task with `hardknock integrate codex run 'TASK'`. Other
+Codex sessions run independently. Use `hardknock connections` to check
+configuration. Setup can report degraded health even after installing
+files. Inspect `hardknock doctor --strict` before relying on the integration.
 
-Suppose a project's default Make target writes a draft. Only `make build`
-produces the result required by the check. After both attempts, inspect the
-candidate with `hardknock learning inbox`. Review the paired trial plan
-before authorizing it. A supported lesson can help on the next `make`
-proposal. It does not apply to `make clean`.
-[Run the example](docs/learning-quickstart.md) or
-[review the setup and consent steps](docs/quiet-learning.md).
+Review the checks suggested by `init`. For example, preview a Rust check
+with `hardknock learning verify --check 'cargo test'` and follow the
+[approval steps](docs/quiet-learning.md). An agent's success report alone
+cannot verify a correction. Inspect `hardknock learning inbox` and review
+the [paired experiment](docs/learning-quickstart.md) before approving replay.
 
-**Alongside AGENTS.md.** Keep enduring project instructions in Git.
-Hardknock records which alternatives passed a particular check and where
-those results apply. A lesson cannot override a mandatory rule or authorize
-a new action.
+## Privacy and control
 
-**Local by default.** Sessions, checks and review choices stay in the
-private home outside the checkout. Inspect them with `hardknock status`
-and `hardknock connections`. Use `hardknock learning mode off` to disable
-correction learning or `hardknock disconnect` to remove managed integration
-and keep the ledger.
+- The ledger and artifacts live outside the checkout in `~/.hardknock`
+  by default. Treat them as sensitive. The selected host can receive
+  advice. Review exactly what you export for [team sharing](docs/team-learning.md).
+  Each recipient approves imports separately.
+- Worktrees share host files, credentials and network access. Run trusted
+  checks only. [Managed effects](docs/effects.md) require explicit commit.
+  Hardknock cannot intercept arbitrary external calls.
+- Pause correction learning with `hardknock learning mode off`. To update,
+  install the reviewed source again with `--force`, then run `hardknock upgrade`
+  with the same agent and mode. To remove, run `hardknock disconnect`
+  before `cargo uninstall hardknock`. This keeps the ledger and backups.
 
-**Share through Git.** Use [team learning](docs/team-learning.md) to
-review a sanitized correction in one clone and approve it in another.
-Each recipient chooses which documents to trust. Team guidance stays
-advisory and the private ledger stays local.
+## How much does it help?
 
-**Limits.** Worktrees share host resources. Only run trusted code. Live
-cross-host transfer remains unqualified. See the [integration guide](docs/integrations.md),
-[learning episodes](docs/learning-episodes.md), [structural retrieval](docs/structural-retrieval.md)
-and [productization plan](docs/productization.md).
+In [66 scripted tasks](docs/independent-evaluation.md), scoped advice
+completed **38**, compared with **18** without guidance and **43** with a
+static guide kept current from the same lessons. Scoped advice used 450
+fewer bytes in total, partly because it missed five useful recommendations.
+The implementer wrote the six synthetic projects and guides. Live-agent
+improvement and independent replication remain unverified.
+
+The [historical benchmark](docs/experience-transfer-evaluation.md) recorded
+13 of 18 successes with Hardknock, 7 without guidance and 17 with a curated
+guide. The [action-aware rerun](docs/action-aware-retrieval.md) reached
+16 on those same tasks. These are regression examples.
 
 ## What it covers
 
-Hardknock is one modular Rust crate with SQLite metadata, local artifacts, Git worktree Realities, and an authenticated local Bridge. Its implemented local flows include:
+Hardknock is one modular Rust crate with SQLite metadata, local artifacts, Git worktree Realities, and an authenticated local Bridge. The following guides cover local workflows.
 
 | Area | What it does | Start here |
 | --- | --- | --- |
@@ -101,327 +112,18 @@ Hardknock is one modular Rust crate with SQLite metadata, local artifacts, Git w
 | Execution and effects | Declare capabilities, run portable tools, stage supported external effects, and require explicit commit | [Execution boundary](docs/execution-boundary.md) · [Effects](docs/effects.md) |
 | Shared knowledge | Integrate agents, federate signed evidence, resolve scoped knowledge, and coordinate bounded teams | [Integrations](docs/integrations.md) · [Federation](docs/federation.md) · [Knowledge resolution](docs/knowledge-resolution.md) · [Team governance](docs/team-governance.md) |
 
-The [documentation index](docs/README.md) groups the full guides, design details, benchmarks, and implementation reports. The [architecture](docs/architecture.md) explains component boundaries; the [roadmap](docs/roadmap.md) describes the longer direction.
+The [documentation index](docs/README.md) groups the full guides, design details, benchmarks, and implementation reports. The [architecture](docs/architecture.md) explains component boundaries. The [roadmap](docs/roadmap.md) describes the longer direction.
 
-## Connect an MCP client
+## Preview limits
 
-Milestone 4 includes a generic MCP stdio integration for agent hosts that can
-launch a local subprocess. Inspect its machine-readable installation contract,
-then configure the host to run:
-
-```bash
-hardknock integration manifest
-hardknock mcp serve --stdio --workspace /absolute/path/to/project
-```
-
-The server advertises MCP protocol `2026-07-28` as a preview interface and
-routes three bounded tools through the authenticated local Bridge:
-`hardknock_query_context`, `hardknock_record_outcome`, and
-`hardknock_experiment_status`. The first
-context query can create a scoped session and returns a
-`hardknock_session_id`; every later stateful call must supply that explicit
-handle. The tool surface cannot grant approvals, commit external effects, or
-provide command or filesystem execution. Generic experiment creation remains
-disabled until Hardknock can enforce an isolated provider for that surface.
-
-The generic MCP integration has local conformance coverage, but external live
-acceptance across agent hosts is still pending. See [agent
-integrations](docs/integrations.md) and the [compatibility
-matrix](docs/compatibility-matrix.md).
-Release operators use the [production validation
-contract](docs/production-validation.md) and [release-candidate
-runbook](docs/release-candidate-runbook.md).
-
-## Release verification reference
-
-Binary releases are pending. Use the [source installation](#try-it).
-The following procedure is for release operators once a signed release
-exists. It requires GitHub CLI 2.97.0 or newer.
-
-```bash
-set -euo pipefail
-
-VERSION='<version>'
-TAG="v$VERSION"
-REPOSITORY='openkedge/hardknock'
-
-[[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
-
-GH_VERSION="$(gh --version | sed -n '1s/^gh version \([^ ]*\).*/\1/p')"
-[[ "$GH_VERSION" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)([-+].*)?$ ]]
-GH_MAJOR="${BASH_REMATCH[1]}"
-GH_MINOR="${BASH_REMATCH[2]}"
-if (( GH_MAJOR < 2 ||
-      (GH_MAJOR == 2 && GH_MINOR < 97) )); then
-  echo "GitHub CLI 2.97.0 or newer is required." >&2
-  exit 1
-fi
-
-gh release download "$TAG" \
-  --repo "$REPOSITORY" \
-  --pattern 'install-hardknock' \
-  --pattern 'install-hardknock.sha256'
-gh release verify-asset "$TAG" install-hardknock --repo "$REPOSITORY"
-gh release verify-asset "$TAG" install-hardknock.sha256 --repo "$REPOSITORY"
-
-TAG_OBJECT="$(
-  gh api "repos/$REPOSITORY/git/ref/tags/$TAG" \
-    --jq 'select(.object.type == "tag") | .object.sha'
-)"
-STABLE_TAG_COMMIT="$(
-  gh api "repos/$REPOSITORY/git/tags/$TAG_OBJECT" \
-    --jq "select(
-      .tag == \"$TAG\" and
-      .verification.verified == true and
-      .verification.reason == \"valid\" and
-      .object.type == \"commit\"
-    ) | .object.sha"
-)"
-DEFAULT_BRANCH="$(gh api "repos/$REPOSITORY" --jq '.default_branch')"
-SOURCE_REF="refs/heads/$DEFAULT_BRANCH"
-SIGNER_WORKFLOW='openkedge/hardknock/.github/workflows/release.yml'
-PREDICATE_TYPE='https://openkedge.dev/hardknock/release-publication/v1'
-SLSA_PREDICATE_TYPE='https://slsa.dev/provenance/v1'
-ATTESTATION_LIMIT=100
-
-[[ "$TAG_OBJECT" =~ ^[0-9a-f]{40}$ ]]
-[[ "$STABLE_TAG_COMMIT" =~ ^[0-9a-f]{40}$ ]]
-[[ "$DEFAULT_BRANCH" =~ ^[A-Za-z0-9._/-]+$ ]]
-
-sha256_file() {
-  if command -v sha256sum >/dev/null 2>&1; then
-    sha256sum "$1" | awk '{ print $1 }'
-  else
-    shasum -a 256 "$1" | awk '{ print $1 }'
-  fi
-}
-
-verify_publication_attestations() {
-  local asset="$1"
-  local digest="$2"
-  local query row slsa_count strict_row
-
-  [[ "$asset" =~ ^[A-Za-z0-9._-]+$ ]]
-  [[ "$digest" =~ ^[0-9a-f]{64}$ ]]
-  query="$(
-    cat <<EOF
-. as \$results
-| select((\$results | type) == "array")
-| select(
-    (\$results | length) > 0 and
-    (\$results | length) < $ATTESTATION_LIMIT
-  )
-| [\$results[]
-    | .verificationResult as \$verification
-    | \$verification.statement.predicate as \$predicate
-    | select(
-        (\$predicate | type) == "object" and
-        \$predicate.channel == "stable" and
-        \$predicate.release_tag == "$TAG"
-      )
-    | {
-        predicate: \$predicate,
-        source_ref: \$verification.signature.certificate.sourceRepositoryRef,
-        source_digest:
-          \$verification.signature.certificate.sourceRepositoryDigest,
-        signer_digest:
-          \$verification.signature.certificate.buildSignerDigest
-      }]
-| unique
-| select(length == 1)
-| .[0]
-| select(
-    .predicate.schema == "hardknock-release-publication-v1" and
-    .predicate.artifact_source_commit == "$STABLE_TAG_COMMIT" and
-    .predicate.asset_digests["$asset"] == "$digest" and
-    .predicate.workflow_source_ref == "$SOURCE_REF" and
-    (.predicate.workflow_source_commit | test("^[0-9a-f]{40}$")) and
-    .source_ref == .predicate.workflow_source_ref and
-    .source_digest == .predicate.workflow_source_commit and
-    .signer_digest == .predicate.workflow_source_commit
-  )
-| [.source_ref, .source_digest]
-| @tsv
-EOF
-  )"
-
-  # Discover one exact predicate/source tuple; identical retries collapse.
-  row="$(
-    gh attestation verify "$asset" \
-      --repo "$REPOSITORY" \
-      --limit "$ATTESTATION_LIMIT" \
-      --signer-workflow "$SIGNER_WORKFLOW" \
-      --deny-self-hosted-runners \
-      --predicate-type "$PREDICATE_TYPE" \
-      --format json \
-      --jq "$query"
-  )"
-  [[ "$row" == "$SOURCE_REF"$'\t'* ]]
-  VERIFIED_SOURCE_REF="${row%%$'\t'*}"
-  VERIFIED_SOURCE_COMMIT="${row#*$'\t'}"
-  [[ "$VERIFIED_SOURCE_COMMIT" =~ ^[0-9a-f]{40}$ ]]
-
-  # Bind the custom predicate and standard provenance to that exact run.
-  strict_row="$(
-    gh attestation verify "$asset" \
-      --repo "$REPOSITORY" \
-      --limit "$ATTESTATION_LIMIT" \
-      --signer-workflow "$SIGNER_WORKFLOW" \
-      --deny-self-hosted-runners \
-      --source-ref "$VERIFIED_SOURCE_REF" \
-      --source-digest "$VERIFIED_SOURCE_COMMIT" \
-      --signer-digest "$VERIFIED_SOURCE_COMMIT" \
-      --predicate-type "$PREDICATE_TYPE" \
-      --format json \
-      --jq "$query"
-  )"
-  [[ "$strict_row" == "$row" ]]
-  slsa_count="$(
-    gh attestation verify "$asset" \
-      --repo "$REPOSITORY" \
-      --limit "$ATTESTATION_LIMIT" \
-      --signer-workflow "$SIGNER_WORKFLOW" \
-      --deny-self-hosted-runners \
-      --source-ref "$VERIFIED_SOURCE_REF" \
-      --source-digest "$VERIFIED_SOURCE_COMMIT" \
-      --signer-digest "$VERIFIED_SOURCE_COMMIT" \
-      --predicate-type "$SLSA_PREDICATE_TYPE" \
-      --format json \
-      --jq "select(
-        (type == \"array\") and
-        (length > 0) and
-        (length < $ATTESTATION_LIMIT)
-      ) | length"
-  )"
-  [[ "$slsa_count" =~ ^[1-9][0-9]*$ ]]
-}
-
-BOOTSTRAP_SHA256="$(sha256_file install-hardknock)"
-CHECKSUM_SHA256="$(sha256_file install-hardknock.sha256)"
-verify_publication_attestations install-hardknock "$BOOTSTRAP_SHA256"
-BOOTSTRAP_PROMOTION_COMMIT="$VERIFIED_SOURCE_COMMIT"
-verify_publication_attestations install-hardknock.sha256 "$CHECKSUM_SHA256"
-[[ "$VERIFIED_SOURCE_COMMIT" == "$BOOTSTRAP_PROMOTION_COMMIT" ]]
-
-CURRENT_DEFAULT_BRANCH="$(gh api "repos/$REPOSITORY" --jq '.default_branch')"
-[[ "$CURRENT_DEFAULT_BRANCH" == "$DEFAULT_BRANCH" ]]
-ENCODED_DEFAULT_BRANCH="$(
-  python3 -c \
-    'import sys, urllib.parse; print(urllib.parse.quote(sys.argv[1], safe=""))' \
-    "$DEFAULT_BRANCH"
-)"
-DEFAULT_BRANCH_HEAD="$(
-  gh api "repos/$REPOSITORY/branches/$ENCODED_DEFAULT_BRANCH" \
-    --jq '.commit.sha'
-)"
-[[ "$DEFAULT_BRANCH_HEAD" =~ ^[0-9a-f]{40}$ ]]
-BRANCH_BINDING="$(
-  gh api \
-    "repos/$REPOSITORY/compare/$BOOTSTRAP_PROMOTION_COMMIT...$DEFAULT_BRANCH_HEAD" \
-    --jq '[.status, .merge_base_commit.sha, .head_commit.sha] | join("|")'
-)"
-case "$BRANCH_BINDING" in
-  "ahead|$BOOTSTRAP_PROMOTION_COMMIT|$DEFAULT_BRANCH_HEAD" | \
-    "identical|$BOOTSTRAP_PROMOTION_COMMIT|$DEFAULT_BRANCH_HEAD") ;;
-  *)
-    echo "Attested promotion commit is not in current default-branch history." >&2
-    exit 1
-    ;;
-esac
-
-EXPECTED="$(awk 'NR == 1 { print $1 }' install-hardknock.sha256)"
-[[ "$BOOTSTRAP_SHA256" == "$EXPECTED" ]]
-
-chmod 0755 install-hardknock
-```
-
-Install the verified release for a workstation:
-
-```bash
-./install-hardknock --version "$VERSION" --dry-run --json
-./install-hardknock --version "$VERSION"
-"$HOME/.local/bin/hardknock" setup \
-  --agent auto \
-  --mode workstation \
-  --non-interactive \
-  --start \
-  --json
-"$HOME/.local/bin/hardknock" --json doctor --strict
-```
-
-The installer accepts the official HTTPS release location or an absolute local
-mirror, verifies the selected archive checksum and contents, and installs only
-`hardknock` and `hk-effect`. Official downloads also require GitHub CLI to bind
-the archive to the requested release tag and verify an attestation from
-Hardknock's release workflow. Stable releases additionally require a checked
-promotion record covering immutable-release configuration and all production
-evidence gates. Attestation lookups request the GitHub CLI 2.97.0 maximum of
-100 results and fail closed at saturation before collapsing byte-identical
-predicate and signed source-binding tuples.
-
-An agentic installer can keep every step noninteractive and machine-readable:
-
-```bash
-VERSION='<version>'
-./install-hardknock \
-  --version "$VERSION" \
-  --prefix "$HOME/.local" \
-  --no-modify-path \
-  --json
-
-"$HOME/.local/bin/hardknock" setup \
-  --agent auto \
-  --mode ci \
-  --non-interactive \
-  --start \
-  --json
-```
-
-Use `--dry-run --json` on either installer or setup to inspect every planned
-change. `hardknock upgrade` creates a verified recovery point and refreshes
-managed configuration after the binary is replaced. `hardknock repair`
-revalidates owned files. `hardknock uninstall` removes managed adapters and
-service files while preserving the data home; `--remove-data` is a separate
-explicit action. Offline mirrors report checksum-only provenance, and
-`--no-verify-provenance` is the explicit escape hatch for a custom HTTPS
-source. See [production operations](docs/operations.md).
-
-## Current status and limits
-
-Hardknock is pre-release. Repository-side productionization is complete for
-the scoped single-user Linux/macOS and dedicated-CI boundary, including the
-version-pinned binary installer, transactional setup, portable MCP contract,
-release workflow, and machine-readable promotion evidence. The tree is ready
-to enter controlled release-candidate validation. General-production
-promotion remains gated on published artifacts, hosted target and native
-service runs, live-agent acceptance, rootless-container validation, the
-required 24-hour soaks, and verified repository release controls. The
-[V0.22 progress record](docs/v0.22-progress.md) lists the checkpoint boundary.
-
-The [production-readiness and installation plan](docs/production-readiness-plan.md) gives the current overall verdict and the gated path to a supported 1.0 release for general local and CI agent use.
-Implementation status and validation evidence are tracked in the [production progress record](docs/production-progress.md).
-The [production operations guide](docs/operations.md) documents strict health
-checks, backup and restore, retention, Bridge services, and soak validation.
-
-Git worktrees are disposable working states, **not security sandboxes**. They share access to host files, credentials, network, and Git state. Use trusted commands and disposable tasks; choose a documented container or tool capability boundary where isolation matters. Supported external Effects require a separate explicit commit, and Hardknock does not intercept arbitrary external calls. Read the [execution boundary](docs/execution-boundary.md) and [effect security guide](docs/effect-security.md) before using those features.
-
-Native Claude Code, Codex, Hermes, and OpenClaw adapters have deterministic
-fixture coverage. The generic MCP stdio integration is also implemented as a
-preview. Live cross-agent acceptance is still incomplete. Benchmarks in the
-docs are designed local fixtures, not estimates of production reliability or
-general agent improvement.
-
-## Repository map
-
-| Path | Purpose |
-| --- | --- |
-| `src/` | CLI, runtime, evidence, learning, integrations, and storage modules |
-| `tests/` | Integration and security tests |
-| `fixtures/` | Deterministic, offline scenarios used by demos and tests |
-| `integrations/` | Native agent adapter assets |
-| `migrations/` | Append-only SQLite schema migrations |
-| `docs/` | Guides, design notes, benchmarks, and milestone reports; start at [docs/README.md](docs/README.md) |
+The source preview is for trusted local projects. Claude Code, Codex,
+Hermes and OpenClaw have fixture coverage. Live acceptance and public
+binary qualification are pending. See [integration setup](docs/integrations.md),
+[compatibility and MCP](docs/compatibility-matrix.md), [operations](docs/operations.md)
+and [release verification](docs/release-verification.md).
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for build checks and contribution guidance. Hardknock is licensed under [Apache-2.0](LICENSE); see [NOTICE](NOTICE).
+See [CONTRIBUTING.md](CONTRIBUTING.md) for a working detector, tests and
+contribution guidance. Hardknock is licensed under [Apache-2.0](LICENSE).
+See [NOTICE](NOTICE).
