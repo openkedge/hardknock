@@ -60,3 +60,30 @@ or turn an incompatible App Server into a supported one.
 Use `hardknock doctor --strict --json`, `hardknock integrate doctor`, and
 `hardknock integration manifest` to inspect a specific installation. Their
 results describe that local system and do not expand this published boundary.
+
+## Native learning qualification (M15)
+
+F means implemented and exercised with local fixtures, I means implemented
+with conditional host support, and — means unavailable on this surface.
+The [Claude hook reference](https://code.claude.com/docs/en/hooks) and
+[Codex App Server protocol](https://developers.openai.com/codex/app-server/)
+describe host events. Bridge records only what an adapter sends.
+
+| Observation | Claude Code | Codex via Hardknock | Generic MCP | Authenticated Bridge |
+| --- | --- | --- | --- | --- |
+| Session start | F SessionStart | F thread | F query | F SessionStarted |
+| Proposal | F PreToolUse | F item start, possibly already executing | — | F ActionProposed |
+| Before execution | F hook advice | I turn context or explicit approval request only | I voluntary query | F intercepting clients |
+| Tool completion | F PostToolUse / failure | F item completion | — | F ActionCompleted |
+| File edit | F limited Edit / Write | I file change metadata, no patch reconstruction | — | F normalized writes |
+| Exit status | I when supplied | F command exitCode when present | — | F optional |
+| Independent check | F approved local | F approved local | — for intermediate actions | F configured evaluator |
+| Intermediate failure | F matched command | F matched command | — | F checkpoint |
+| Intermediate correction | F tracked copy | F build pair | — | F checked pair |
+| Completion | F Stop / SessionEnd | F turn | I reported outcome only | F RunCompleted / SessionEnded |
+| Reinjection | F prompt / pre-tool | I next managed turn | F explicit query | F context request |
+
+M15 live Claude qualification was **BLOCKED** (executable missing). Live
+Codex was **NOT RUN** (no authorized model session). Neither trace tests
+general host compatibility. The model-free App Server and sanitized hook
+payloads in `tests/native_learning.rs` exercise the real transport locally.

@@ -996,7 +996,7 @@ pub async fn run(
             cwd: cwd.to_string_lossy().into(),
             repository: None,
             // The submitted prompt is not a task summary, even when it is short.
-            task: None,
+            task: super::task_key(options.task),
             environment: Default::default(),
         }),
     )
@@ -1138,7 +1138,15 @@ pub async fn run(
                                     hardknock_session_id: session.clone(),
                                     action_id: id.clone(),
                                     action: action.clone(),
-                                    context: Default::default(),
+                                    context: ActionContext {
+                                        observation: Some(ToolObservation {
+                                            ambiguous: method != "item/started"
+                                                || p["threadId"].as_str() != Some(&thread_id)
+                                                || p["turnId"].as_str() != Some(&turn_id),
+                                            ..Default::default()
+                                        }),
+                                        ..Default::default()
+                                    },
                                 }),
                             )
                             .await
@@ -1152,18 +1160,29 @@ pub async fn run(
                             actions.insert(id.clone(), action.clone());
                         }
                         if method == "item/completed" {
-                            advisory_event(
+                            let mut result = normalize_result(item);
+                            if item["status"] == "declined"
+                                || item["status"] == "interrupted"
+                                || p["threadId"].as_str() != Some(&thread_id)
+                                || p["turnId"].as_str() != Some(&turn_id)
+                            {
+                                result.error_class = Some("interrupted".into());
+                            }
+                            let response = advisory_event(
                                 &bridge,
                                 &session,
                                 AgentEvent::ActionCompleted(ActionCompleted {
                                     hardknock_session_id: session.clone(),
                                     action_id: id.clone(),
-                                    action: actions[&id].clone(),
-                                    result: normalize_result(item),
+                                    action,
+                                    result,
                                     duration_ms: item["durationMs"].as_u64().unwrap_or(0),
                                 }),
                             )
                             .await;
+                            if let Some(response) = response {
+                                super::settle_checkpoint(&bridge, &session, &response).await;
+                            }
                         }
                     } else if method == "item/completed" && item["type"] == "agentMessage" {
                         // Observe existence, never retain the complete model output.

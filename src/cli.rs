@@ -2039,7 +2039,7 @@ pub async fn execute(cli: &Cli, cancel: &Cancellation) -> Result<Response> {
         }),
         Commands::Demo => unreachable!(),
         Commands::Init | Commands::Status => Ok(Response::Status {
-            counts: learning::status(&store, state.as_ref())?,
+            counts: learning::status(&store, state.as_ref(), &cli.repo)?,
         }),
         Commands::Learning { command } => Ok(Response::Maintenance {
             result: learning::execute(&store, command, &cli.repo)?,

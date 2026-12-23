@@ -185,7 +185,11 @@ impl CounterfactualPlan {
             || !source
                 .observed_actions
                 .iter()
-                .any(|a| a.observer == "bridge-lifecycle-v1" && a.action.matches_shell(baseline))
+                .any(|a| (a.observer == "bridge-lifecycle-v1" && a.action.matches_shell(baseline)) ||
+                (source.tags.iter().any(|t|t=="bridge-native-window-v1")
+                    && a.observer=="bridge-matched-input-v1"
+                    && matches!(&a.action,crate::lesson::ActionPattern::Custom{kind,value} if kind=="copy_reconstruction" && value==baseline)
+                    && matches!(baseline.split(' ').collect::<Vec<_>>().as_slice(), ["cp",src,dst] if crate::reflection::correction::relative_file(src) && crate::reflection::correction::relative_file(dst) && src!=dst)))
         {
             return Err(Error::Intervention("Controlled reconstruction needs a clean recorded Git start, observed baseline, distinct alternative and configured evaluator".into()));
         }

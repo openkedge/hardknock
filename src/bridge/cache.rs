@@ -826,7 +826,7 @@ pub fn context_response(
         );
         let section = redact(
             &format!(
-                "## {}\n\nContext: {}\n\nObserved: {}\n\nPrefer: {}\n\nConfidence: {:.2}\nEvidence: {} references (not independent trials)\n\n",
+                "## {}\n\nContext: {}\n\nObserved: {}\n\nPrefer: {}\n\nConfidence: {:.2}\nEvidence: {:?}, {} references (not independent trials)\n\n",
                 l.id,
                 scope,
                 l.claim,
@@ -835,6 +835,7 @@ pub fn context_response(
                     .and_then(ActionPattern::shell_script)
                     .unwrap_or(&l.rationale),
                 f64::from(l.confidence),
+                l.status,
                 l.evidence.len()
             ),
             4096,

@@ -63,7 +63,11 @@ pub(super) fn execute(
     }
 }
 
-pub(super) fn status(store: &Store, init: Option<&crate::core::StateRef>) -> Result<Value> {
+pub(super) fn status(
+    store: &Store,
+    init: Option<&crate::core::StateRef>,
+    repo: &std::path::Path,
+) -> Result<Value> {
     let mut counts = store.status_counts()?;
     counts["learning"] = store.learning_summary()?;
     counts["connections"] = crate::setup::connections(&store.home)?;
@@ -85,8 +89,23 @@ pub(super) fn status(store: &Store, init: Option<&crate::core::StateRef>) -> Res
                 checks.push(check)
             }
         }
+        let verification = store.verifier_status(&state.repo_path)?;
+        let preview = if matches!(verification, "unconfigured" | "stale")
+            && let [check] = checks.as_slice()
+        {
+            store
+                .review_verifier(&state.repo_path, &[check.to_string()], None)
+                .ok()
+        } else {
+            None
+        };
         counts["project"] = json!({"path":state.repo_path,"markers":context.markers,"suggested_checks":checks,
-            "verification":store.verifier_status(&state.repo_path)?});
+            "verification":verification,"preview":preview});
+    } else if let Ok(root) = repo.canonicalize() {
+        counts["project"] = json!({"verification":store.verifier_status(&root)?});
+    }
+    if let Ok(root) = repo.canonicalize() {
+        counts["diagnostics"] = store.capture_diagnostics(&root)?;
     }
     Ok(counts)
 }
@@ -117,8 +136,16 @@ pub(super) fn print_status(counts: &Value, out: &mut impl Write) -> Result<()> {
     )?;
     writeln!(
         out,
-        "{} advice deliveries · {} observed applications · {} applications followed by passing checks",
-        info["delivered"], info["followed"], info["passed_after_application"]
+        "{} events · {} checked failures · {} candidate corrections",
+        info["events"], info["observed_failures"], info["candidate_corrections"]
+    )?;
+    writeln!(
+        out,
+        "{} Bridge matches · {} advice deliveries · {} observed applications · {} applications followed by passing checks",
+        info["retrieved"],
+        info["advice_deliveries"],
+        info["followed"],
+        info["passed_after_application"]
     )?;
     if info["review_items"].as_u64().unwrap_or_default() > 0 {
         writeln!(out, "Review with hardknock learning inbox")?
@@ -130,18 +157,48 @@ pub(super) fn print_status(counts: &Value, out: &mut impl Write) -> Result<()> {
             project["verification"].as_str().unwrap_or_default()
         )?;
         if project["verification"] == "unconfigured" || project["verification"] == "stale" {
-            for check in project["suggested_checks"].as_array().into_iter().flatten() {
+            if let (Some(digest), Some(check)) = (
+                project["preview"]["approval_digest"].as_str(),
+                project["suggested_checks"][0].as_str(),
+            ) {
                 writeln!(
                     out,
-                    "Preview a trusted check with hardknock learning verify --check '{}'",
-                    check.as_str().unwrap_or_default()
+                    "Review {check} and its inputs. This runs on the host after completed runs and up to eight matching native checkpoints per session ({}s per check).",
+                    project["preview"]["plan"]["timeout_seconds"]
                 )?;
+                writeln!(
+                    out,
+                    "Inspect with hardknock learning verify --check '{check}'"
+                )?;
+                writeln!(
+                    out,
+                    "If trusted, run hardknock learning verify --check '{check}' --approve {digest}"
+                )?;
+            } else {
+                for check in project["suggested_checks"].as_array().into_iter().flatten() {
+                    writeln!(
+                        out,
+                        "Preview a trusted check with hardknock learning verify --check '{}'",
+                        check.as_str().unwrap_or_default()
+                    )?;
+                }
             }
         }
-        writeln!(
-            out,
-            "Connect with hardknock connect --agent claude or hardknock connect --agent codex"
-        )?;
+        if !counts["connections"]["agents"]
+            .as_array()
+            .is_some_and(|agents| agents.iter().any(|a| a["managed"] == true))
+        {
+            writeln!(
+                out,
+                "Connect with hardknock connect --agent claude or hardknock connect --agent codex"
+            )?;
+        }
+        if let Some(reason) = counts["diagnostics"]["discovery"].as_str() {
+            writeln!(out, "Capture  {reason}")?;
+        }
+        if let Some(reason) = counts["diagnostics"]["delivery"].as_str() {
+            writeln!(out, "Advice   {reason}")?;
+        }
     }
     Ok(())
 }

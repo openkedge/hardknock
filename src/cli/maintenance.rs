@@ -778,6 +778,7 @@ pub async fn doctor(store: &Store, mut base: Value, strict: bool) -> Result<Valu
     let report = Report::from_checks(checks);
 
     base["strict"] = json!(strict);
+    base["learning"] = store.learning_summary()?;
     base["report"] = serde_json::to_value(report)?;
     base["bridge"] = bridge_status;
     base["integrations"] = integration_status;

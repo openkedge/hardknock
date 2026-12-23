@@ -62,6 +62,10 @@ pub struct RunRecord {
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Session {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) native: Option<super::native::Window>,
+    #[serde(default, skip_serializing_if = "std::collections::BTreeSet::is_empty")]
+    advice_keys: std::collections::BTreeSet<String>,
     pub id: String,
     pub external_id: String,
     pub agent: AgentIdentity,
@@ -84,11 +88,33 @@ pub struct Session {
     pub trajectory_id: Option<crate::core::TrajectoryId>,
 }
 impl Session {
+    fn advice_key(&self, lesson: &RetrievedLesson) -> Result<String> {
+        crate::portable::hash(&(
+            &self.task,
+            &self.starting_state,
+            &self.context.environment.fingerprint,
+            &lesson.lesson.id,
+            lesson.lesson.version,
+            &lesson.lesson.trigger,
+        ))
+    }
+    fn is_native(&self) -> bool {
+        self.native.is_some()
+            || (matches!(self.agent.name.as_str(), "claude" | "codex")
+                && self.task.starts_with("native-task-"))
+    }
+
     fn resume_context(&self, config: &super::config::BridgeConfig) -> SessionStartResponse {
         let visible: Vec<_> = self
             .delivered
             .iter()
             .filter(|l| !self.rejections.contains_key(&l.lesson.id.to_string()))
+            .filter(|l| {
+                !self.is_native()
+                    || !self
+                        .advice_key(l)
+                        .is_ok_and(|k| self.advice_keys.contains(&k))
+            })
             .cloned()
             .collect();
         context_response(&self.id, &visible, config)
@@ -1418,6 +1444,47 @@ impl Bridge {
         }
     }
 
+    fn queue_attempt(
+        &self,
+        s: &mut Session,
+        run_id: String,
+        duration_ms: u64,
+        claimed_success: Option<bool>,
+        termination: RunTermination,
+    ) -> Result<Value> {
+        if s.runs.len() >= 128 || s.ended {
+            return Err(invalid("Session ended or run budget exhausted"));
+        }
+        let record = RunRecord {
+            run_id,
+            experience_id: ExperienceId::new().to_string(),
+            status: "queued".into(),
+            outcome: None,
+            error: None,
+            action_start: s.next_action_start,
+            action_end: s.actions.len(),
+            duration_ms,
+            claimed_success,
+            termination,
+        };
+        let expected_revision = s.revision;
+        let recording_clean_start = s.clean_start;
+        let mut snapshot = s.clone();
+        snapshot.runs.insert(record.run_id.clone(), record.clone());
+        snapshot.next_action_start = s.actions.len();
+        snapshot.clean_start = false;
+        snapshot.revision += 1;
+        self.enqueue_run_completion(
+            snapshot.clone(),
+            expected_revision,
+            recording_clean_start,
+            record.clone(),
+        )?;
+        *s = snapshot;
+        // Full final messages, metadata and transcripts are intentionally not retained.
+        Ok(serde_json::to_value(record)?)
+    }
+
     fn enqueue_run_completion(
         &self,
         snapshot: Session,
@@ -1679,8 +1746,17 @@ impl Bridge {
                                     _ => {}
                                 },
                             );
-                        let matched = !lessons.is_empty();
-                        lessons.retain(|l| !s.rejections.contains_key(&l.lesson.id.to_string()));
+                        let retrieved=lessons.len();
+                        let matched = retrieved>0;
+                        let mut suppressed=false;
+                        lessons.retain(|l|{
+                            if s.rejections.contains_key(&l.lesson.id.to_string()) {return false}
+                            if s.is_native() && s.advice_key(l).is_ok_and(|k|s.advice_keys.contains(&k)){
+                                suppressed=true;
+                                return false
+                            }
+                            true
+                        });
                         let config = self.context_config(&s.agent.name)?;
                         let mut response = context_response(&s.id, &lessons, &config);
                         if let Some(action) = action
@@ -1708,7 +1784,7 @@ impl Bridge {
                                 response.needs_context = None;
                             }
                         }
-                        s.delivered = lessons
+                        let sent:Vec<_> = lessons
                             .into_iter()
                             .filter(|l| {
                                 response
@@ -1717,11 +1793,20 @@ impl Bridge {
                                     .any(|b| b.id == l.lesson.id.to_string())
                             })
                             .collect();
+                        let count=sent.len();
+                        if s.is_native() {
+                            for item in &sent {
+                                if s.advice_keys.len()<self.config.bridge.max_actions {
+                                    s.advice_keys.insert(s.advice_key(item)?);
+                                }
+                            }
+                        }
+                        if !suppressed || count>0 {s.delivered=sent;}
                         s.revision += 1;
                         self.enqueue_session(
                             s,
                             "experience_injected",
-                            json!({"count":s.delivered.len()}),
+                            json!({"count":count,"retrieved":retrieved,"suppressed":suppressed,"need":need}),
                         )?;
                         Ok((response, context, s.agent.clone()))
                     })?;
@@ -1986,7 +2071,28 @@ impl Bridge {
                     if runtime_context.operational_knowledge.is_some() || runtime_context.team.is_some() {
                         runtime_evaluation=crate::runtime::DeterministicRuntimeController::with_config(self.config.runtime.policy_config())?.evaluate(&runtime_context)?;
                     }
-                    let decision=self.action_response(&knowledge_store,&proposed,&runtime_context,&runtime_evaluation)?;
+                    let mut decision=self.action_response(&knowledge_store,&proposed,&runtime_context,&runtime_evaluation)?;
+                    let mut suppressed=false;
+                    let items=&runtime_context.relevant_experience.lessons;
+                    if s.is_native() && proposed.context.can_intercept && !proposed.context.config_changed
+                        && let ActionDecision::Advise{evidence,..}=&decision
+                        && let [reference]=evidence.as_slice()
+                        && reference.kind=="lesson"
+                        && let Some(item)=items.iter().find(|l|l.lesson.id.to_string()==reference.id)
+                        && matches!(item.lesson.trigger,Some(crate::reflection::correction::Trigger::Correction{..}))
+                        && match &runtime_evaluation.decision {
+                            crate::runtime::RuntimeDecision::Act(a) => a.warning.is_none(),
+                            crate::runtime::RuntimeDecision::Replan(r) => r.matched_reflexes.is_empty() && runtime_context.knowledge_signals.known_failure_precursor,
+                            _ => false,
+                        }
+                        && !s.advice_keys.insert(s.advice_key(item)?) {
+                        // Only repeated advisory copy is quieted. Never alter
+                        // a warning, a policy gate or the runtime record.
+                        decision=ActionDecision::Continue;
+                        suppressed=true;
+                    }
+                    let delivered=items.iter().filter(|l|proposed.context.can_intercept && decision.references_lesson(&l.lesson.id.to_string())).count();
+                    let retrieved=items.len();
                     let runtime_record=crate::runtime::RuntimeDecisionRecord {
                         id: RuntimeDecisionId::new(),
                         session_id: runtime_context.session_id.clone(),
@@ -2019,11 +2125,13 @@ impl Bridge {
                             else if proposed.context.can_intercept && decision.references_lesson(&lesson.lesson.id.to_string()) { s.delivered.push(lesson.clone()); }
                         }
                     }
-                    let episode_context = Some(crate::episode::ActionContext::at_proposal(s, proposed.context.config_changed, concurrent));
+                    let mut meta=crate::episode::ActionContext::at_proposal(s, proposed.context.config_changed, concurrent);
+                    meta.observation=proposed.context.observation;
+                    let episode_context=Some(meta);
                     s.actions.push(RecordedAction { episode_context, action_id: proposed.action_id.clone(), action: proposed.action,
                         decision: decision.clone(), result: None, duration_ms: 0, can_intercept: proposed.context.can_intercept });
                     s.revision += 1;
-                    let mut events=vec![("action_proposed".into(),json!({"action_id":proposed.action_id,"decision":decision,"runtime_decision_id":runtime_record.id}))];
+                    let mut events=vec![("action_proposed".into(),json!({"action_id":proposed.action_id,"decision":decision,"runtime_decision_id":runtime_record.id,"retrieved":retrieved,"count":delivered,"suppressed":suppressed}))];
                     if matches!(decision,ActionDecision::Warn{..}|ActionDecision::Replan{..}) {
                         events.push(("reflex_matched".into(),json!({"action_id":proposed.action_id})));
                     }
@@ -2230,6 +2338,7 @@ impl Bridge {
                     if self.fail_action_before_persistence.swap(false, Ordering::Relaxed) {
                         return Err(invalid("Injected action failure before persistence"));
                     }
+                    let checkpoint=super::native::completed(s,&completed_action_id);
                     self.persist_action_with_permit(
                         ActionPersistence {
                             session: Box::new(s.clone()),
@@ -2242,51 +2351,51 @@ impl Bridge {
                         action_permit.take().expect("action permit is available"),
                         ACTION_COMMIT_TIMEOUT,
                     )?;
+                    let mut response=response;
+                    if checkpoint {
+                        let id=format!("native-check-{}",s.actions.len());
+                        response["checkpoint"]=self.queue_attempt(s,id,0,None,RunTermination::Completed)?;
+                    }
                     Ok(response)
                 });
                 if result.is_err() {
                     self.reconcile_session(&session_id);
+                    // A rejected or unpaired completion leaves an observation gap.
+                    // Preserve the original rejection and prevent later attribution.
+                    drop(action_permit);
+                    self.with_session(&session_id, |s| {
+                        if let Some(window) = &mut s.native
+                            && window.issue.is_none()
+                        {
+                            window.issue = Some(crate::episode::Reason::MissingObservation);
+                            s.revision += 1;
+                            self.enqueue_session(s, "native_observation_gap", json!({}))?;
+                        }
+                        Ok(())
+                    })?;
                 }
                 result
             }
             AgentEvent::RunCompleted(run) => {
                 valid_id(&run.run_id)?;
+                if run.run_id.starts_with("native-check-") {
+                    return Err(invalid("Reserved checkpoint identifier"));
+                }
                 let session_id = run.hardknock_session_id.clone();
                 let result = self.with_session(&session_id, |s| {
                     if let Some(existing) = s.runs.get(&run.run_id) {
                         return Ok(serde_json::to_value(existing)?);
                     }
-                    if s.runs.len() >= 128 || s.ended {
-                        return Err(invalid("Session ended or run budget exhausted"));
+                    if run.termination == RunTermination::Completed
+                        && s.next_action_start == s.actions.len()
+                        && let Some(prior) = s.runs.values().find(|r| {
+                            r.run_id.starts_with("native-check-")
+                                && r.action_end == s.next_action_start
+                        })
+                    {
+                        return Ok(serde_json::to_value(prior)?);
                     }
-                    let record = RunRecord {
-                        run_id: run.run_id,
-                        experience_id: ExperienceId::new().to_string(),
-                        status: "queued".into(),
-                        outcome: None,
-                        error: None,
-                        action_start: s.next_action_start,
-                        action_end: s.actions.len(),
-                        duration_ms: run.duration_ms,
-                        claimed_success: run.success,
-                        termination: run.termination,
-                    };
-                    let expected_revision = s.revision;
-                    let recording_clean_start = s.clean_start;
-                    let mut snapshot = s.clone();
-                    snapshot.runs.insert(record.run_id.clone(), record.clone());
-                    snapshot.next_action_start = s.actions.len();
-                    snapshot.clean_start = false;
-                    snapshot.revision += 1;
-                    self.enqueue_run_completion(
-                        snapshot.clone(),
-                        expected_revision,
-                        recording_clean_start,
-                        record.clone(),
-                    )?;
-                    *s = snapshot;
-                    // Full final messages, metadata and transcripts are intentionally not retained.
-                    Ok(serde_json::to_value(record)?)
+                    self.queue_attempt(s, run.run_id, run.duration_ms, run.success, run.termination)
                 });
                 if result.is_err() {
                     self.reconcile_session(&session_id);
@@ -2477,6 +2586,7 @@ impl Bridge {
                 }
                 _ => detector.advice().into(),
             };
+            let detail = format!("Replay-supported correction. {detail}");
             let mut advice = decision.clone();
             match &mut advice {
                 ActionDecision::Continue => {
@@ -2675,6 +2785,7 @@ impl Bridge {
             &context,
             &start.agent,
         )?;
+        let retrieved = lessons.len();
         let delivered = lessons
             .into_iter()
             .filter(|lesson| {
@@ -2684,7 +2795,16 @@ impl Bridge {
                     .any(|brief| brief.id == lesson.lesson.id.to_string())
             })
             .collect();
-        let session = Session {
+        let native = super::native::Window::open(
+            &Store::open(&self.home)?,
+            &self.config.bridge,
+            &start.agent.name,
+            &cwd,
+            clean_start,
+        )?;
+        let mut session = Session {
+            native,
+            advice_keys: Default::default(),
             id: id.clone(),
             external_id: start.session_id,
             agent: start.agent,
@@ -2705,6 +2825,11 @@ impl Bridge {
             next_action_start: 0,
             trajectory_id: None,
         };
+        if session.is_native() {
+            for item in &session.delivered {
+                session.advice_keys.insert(session.advice_key(item)?);
+            }
+        }
         let session = self.admit_session(
             session,
             None,
@@ -2712,7 +2837,7 @@ impl Bridge {
                 ("session_started".into(), json!({})),
                 (
                     "experience_injected".into(),
-                    json!({"count":response.relevant_experience.len()}),
+                    json!({"count":response.relevant_experience.len(),"retrieved":retrieved}),
                 ),
             ],
         )?;

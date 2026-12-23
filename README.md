@@ -50,6 +50,9 @@ Initialization suggests checks. Review the project and explicitly approve
 a trusted check before relying on independent verification. For a Rust
 project, preview it with `hardknock learning verify --check 'cargo test'`.
 Without checks, an agent's success report remains unverified.
+In supported sessions, repeating the final approved command after work
+can capture [failure and recovery within one turn](docs/learning-episodes.md#native-checkpoints).
+Use `hardknock status` for the latest capture and delivery diagnostics.
 
 ## A real correction
 

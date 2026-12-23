@@ -16,7 +16,7 @@ independent evaluator in the private home, using the canonical checkout path.
 "/absolute/path/to/checkout" = ["grep -qx new spec/model.in && cmp spec/model.in sdk/client.py"]
 ```
 
-In one Bridge session with a stable task, the adapter must report the actions
+For this private configuration, use a stable task. Report the actions
 and close each attempt with a distinct `RunCompleted`. Let recording finish
 before changing the workspace again.
 
@@ -27,7 +27,7 @@ before changing the workspace again.
 
 The second checkpoint links the two attempts. The adapter can report either
 success or failure. Only the configured evaluator supplies verification.
-A host that sends a single end event without intermediate checkpoints
+A host without explicit or [native checkpoints](#native-checkpoints)
 cannot establish both observations. A test command in an action log alone
 cannot create a checkpoint.
 
@@ -106,3 +106,28 @@ the linked lesson and its trials without changing the episode row.
 
 See [structural retrieval](structural-retrieval.md) for fresh sessions and
 reviewed checkout mappings.
+
+## Native checkpoints
+
+With digest approval, the last listed check doubles as an exact root-level
+command trigger. An independently evaluated checkpoint can follow work
+without Stop or an extra prompt. The approved list runs again, so choose
+fast, repeatable checks. An identical final boundary reuses the last run.
+The private session persists observation state across Bridge restarts.
+Duplicate completions do not spend another checkpoint. Nested writers,
+overlap, unmatched completions, interruptions, changed HEAD, unrelated
+visible edits, inconsistent check outcomes or stale approval preclude
+reliable attribution. Start a fresh clean session after a gap.
+
+For Claude Write and whole-file Edit, compare content digests against
+tracked files. A reproducible copy hypothesis requires a unique, previously
+read, unchanged committed input matching the result. The hypothesis is a
+reconstruction. It does not identify the writer. Partial patches and
+unknown human edits cannot establish that provenance. Native checkpoints
+omit workspace patches. Existing private command and evaluator records may
+still contain sensitive data. Keep the private home outside Git.
+
+Build and package-manager pairs use the existing narrow command vocabulary.
+Ignored products can affect checks, and Git snapshots cannot identify
+invisible edits or every concurrent writer. No replay runs without explicit
+review. The package fixture does not qualify networked installations.

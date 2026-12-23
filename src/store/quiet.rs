@@ -210,6 +210,86 @@ impl Store {
         Ok(json!({"patterns":groups.len(),"items":items}))
     }
 
+    /// Local diagnostics expose counts and fixed reasons, never task text,
+    /// tool arguments, output or host session identifiers.
+    pub fn capture_diagnostics(&self, root: &Path) -> Result<Value> {
+        use crate::episode::Reason;
+        let row:Option<(String,i64,Option<String>,Option<String>)>=self.connection.query_row(
+            "SELECT id,json_array_length(data,'$.actions'),json_extract(data,'$.native.issue'),
+            (SELECT json_extract(e.data,'$.episode.reason') FROM learning_episodes e WHERE e.session_id=bridge_sessions.id ORDER BY sequence DESC LIMIT 1)
+            FROM bridge_sessions WHERE json_extract(data,'$.cwd')=?1
+            ORDER BY (SELECT MAX(sequence) FROM bridge_events WHERE session_id=bridge_sessions.id) DESC LIMIT 1",
+            [root.to_string_lossy()],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?))).optional()?;
+        let Some((id, actions, issue, episode)) = row else {
+            return Ok(
+                json!({"events":0,"discovery":"No sessions here yet. Check connections and start a fresh agent session."}),
+            );
+        };
+        let reason: Option<Reason> = issue
+            .or(episode)
+            .and_then(|s| serde_json::from_value(json!(s)).ok());
+        let (events,episodes):(i64,i64)=self.connection.query_row(
+            "SELECT COUNT(*),(SELECT COUNT(*) FROM learning_episodes WHERE session_id=?1) FROM bridge_events WHERE session_id=?1",
+            [&id],|r|Ok((r.get(0)?,r.get(1)?)))?;
+        let mode = self.learning_mode()?;
+        let discovery = match (mode, self.verifier_status(root)?, reason) {
+            (LearningMode::Off, _, _) => "Learning is off.",
+            (LearningMode::Observe, _, _) => {
+                "Observation only. Use suggest or verified for discovery."
+            }
+            (_, "stale", _) | (_, _, Some(Reason::StaleApproval)) => {
+                "Check inputs changed. Review verification again."
+            }
+            (_, "unconfigured", _) | (_, _, Some(Reason::MissingCheck)) => {
+                "No trusted check. Inspect suggestions with hardknock init."
+            }
+            (_, _, Some(Reason::AwaitingCorrection)) => {
+                "Failure recorded. Correct it and repeat the same check."
+            }
+            (_, _, Some(Reason::NoReplayRecipe)) => {
+                "Observed edit lacks a reproducible input. Inspect episodes."
+            }
+            (_, _, Some(Reason::AmbiguousTask)) => {
+                "No stable task. Begin a new prompt before editing."
+            }
+            (_, _, Some(Reason::MissingFailure)) => {
+                "No comparable failed attempt preceded this check."
+            }
+            (_, _, Some(Reason::CheckDisagreement)) => {
+                "Host and independent check disagree. Inspect the evaluator."
+            }
+            (_, _, Some(_)) => {
+                "Attribution withheld. Inspect the last reason with hardknock episodes list."
+            }
+            (_, _, None) if actions == 0 => "Session connected. Waiting for tool events.",
+            (_, "private_config", None) if episodes == 0 => {
+                "Private evaluator runs at completion only."
+            }
+            (_, _, None) if episodes == 0 => {
+                "Tools observed. Run the final approved check at the project root."
+            }
+            _ => "Checked episode recorded. Inspect hardknock learning inbox.",
+        };
+        let (hits,sent,quiet):(i64,i64,i64)=self.connection.query_row(
+            "SELECT COALESCE(json_extract(data,'$.retrieved'),0),COALESCE(json_extract(data,'$.count'),0),COALESCE(json_extract(data,'$.suppressed'),0)
+            FROM bridge_events WHERE session_id=?1 AND kind IN ('action_proposed','experience_injected')
+            ORDER BY sequence DESC LIMIT 1",[&id],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?))).optional()?.unwrap_or_default();
+        let delivery = if mode != LearningMode::Verified {
+            "Verified delivery is disabled."
+        } else if quiet > 0 {
+            "Repeated advice suppressed."
+        } else if sent > 0 {
+            "Advice delivered. Check subsequent outcomes separately."
+        } else if hits > 0 {
+            "Match withheld. Check host interception, rejection and context budgets."
+        } else {
+            "No eligible match. Inspect lessons search with the exact --target or --action."
+        };
+        Ok(
+            json!({"events":events,"actions":actions,"episodes":episodes,"reason":reason,"discovery":discovery,"delivery":delivery}),
+        )
+    }
+
     pub fn learning_summary(&self) -> Result<Value> {
         let count = |sql: &str| self.connection.query_row(sql, [], |r| r.get::<_, i64>(0));
         let inbox = self.review_inbox()?;
@@ -238,10 +318,23 @@ impl Store {
              FROM lesson_applications l JOIN experiences e ON l.experience_id=e.id)
              SELECT COUNT(*) FILTER (WHERE delivered),COUNT(*) FILTER (WHERE delivered AND followed),
              COUNT(*) FILTER (WHERE delivered AND followed AND passed) FROM a",[],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?)))?;
+        let (retrieved,advice_deliveries,suppressed):(i64,i64,i64)=self.connection.query_row(
+            "SELECT COALESCE(SUM(json_extract(data,'$.retrieved')),0),COALESCE(SUM(json_extract(data,'$.count')),0),
+              COALESCE(SUM(json_extract(data,'$.suppressed')),0) FROM bridge_events
+              WHERE kind IN ('action_proposed','experience_injected') AND json_extract(data,'$.retrieved') IS NOT NULL",[],
+            |r|Ok((r.get(0)?,r.get(1)?,r.get(2)?)))?;
+        let reason:Option<String>=self.connection.query_row(
+            "SELECT json_extract(data,'$.episode.reason') FROM learning_episodes ORDER BY sequence DESC LIMIT 1",
+            [],|r|r.get(0)).optional()?.flatten();
+        let reason: Option<crate::episode::Reason> =
+            reason.and_then(|s| serde_json::from_value(json!(s)).ok());
         Ok(
             json!({"mode":self.learning_mode()?,"sessions":count("SELECT COUNT(*) FROM bridge_sessions")?,
             "events":count("SELECT COUNT(*) FROM bridge_events")?,"episodes":count("SELECT COUNT(*) FROM learning_episodes")?,
             "patterns":inbox["patterns"],"review_items":inbox["items"].as_array().map_or(0,Vec::len),
+            "observed_failures":count("SELECT COUNT(*) FROM experiences e JOIN bridge_runs r ON r.experience_id=e.id WHERE json_extract(e.data,'$.outcome')='failure' AND json_extract(e.data,'$.evaluation.status')='completed'")?,
+            "candidate_corrections":count("SELECT COUNT(*) FROM lessons WHERE json_extract(data,'$.status')='candidate' AND json_extract(data,'$.trigger.kind')='correction'")?,
+            "last_episode_reason":reason,"retrieved":retrieved,"advice_deliveries":advice_deliveries,"duplicates_suppressed":suppressed,
             "verified":verified,"delivered":delivered,"followed":followed,"passed_after_application":passed}),
         )
     }
@@ -286,13 +379,57 @@ fn verifier_plan(root: &Path, checks: &[String], timeout: u64) -> Result<Value> 
         let bytes = crate::episode::bounded_file(root, name, 1024 * 1024).ok_or_else(|| {
             Error::Intervention(format!("Cannot verify bounded regular file {name}"))
         })?;
-        markers.insert(name, blake3::hash(&bytes).to_hex().to_string());
+        markers.insert(name.to_owned(), blake3::hash(&bytes).to_hex().to_string());
+    }
+    // Pin directly named local scripts (including interpreter arguments)
+    // without evaluating shell expansions or following repository symlinks.
+    let mut programs = BTreeMap::new();
+    for check in checks {
+        let words = shell_words::split(check)
+            .map_err(|_| Error::InvalidInput("Cannot review malformed check".into()))?;
+        for (i, word) in words.iter().enumerate() {
+            let path = word.strip_prefix("./").unwrap_or(word);
+            let interpreter = matches!(
+                words[0].as_str(),
+                "sh" | "bash" | "python" | "python3" | "node" | "ruby"
+            );
+            if crate::reflection::correction::relative_file(path)
+                && ((i == 0 && word.contains('/'))
+                    || (i == 1 && interpreter && !word.starts_with('-')))
+            {
+                let bytes =
+                    crate::episode::bounded_file(root, path, 1024 * 1024).ok_or_else(|| {
+                        Error::Intervention(
+                            "Check input missing, too large or not a regular local file".into(),
+                        )
+                    })?;
+                markers.insert(path.to_owned(), blake3::hash(&bytes).to_hex().to_string());
+            }
+            if i == 0
+                && !word.contains('/')
+                && let Some(executable) = crate::integrations::install::find_executable(word)
+            {
+                let file = executable.canonicalize()?;
+                let metadata = file.metadata()?;
+                if !metadata.is_file() || metadata.len() > 128 * 1024 * 1024 {
+                    return Err(Error::Intervention(
+                        "Cannot fingerprint evaluator tool".into(),
+                    ));
+                }
+                programs.insert(
+                    word.clone(),
+                    digest(&(file.clone(), crate::store::artifact(&file)?.blake3))?,
+                );
+            }
+        }
     }
     let shell = crate::store::artifact(Path::new("/bin/sh"))?;
     Ok(
-        json!({"schema":1,"root":root,"commit":head,"configuration":markers,"checks":checks,
+        json!({"schema":2,"root":root,"commit":head,"configuration":markers,"checks":checks,
+            "native_checkpoint":checks.last(),"max_native_checkpoints":crate::episode::MAX_ATTEMPTS,
+            "programs":programs,"search_path_digest":digest(&std::env::var_os("PATH"))?,
         "timeout_seconds":timeout,"shell":shell.blake3,"environment":"inherited","workspace":"live checkout",
-        "warning":"These checks run on the host after completed Bridge runs. Review all project code they invoke."}),
+        "warning":"Checks run in the live checkout at run completion and after the final listed check in native sessions. Review all project code they invoke."}),
     )
 }
 

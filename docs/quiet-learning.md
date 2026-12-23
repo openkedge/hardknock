@@ -40,7 +40,8 @@ the existing migration backup mechanism.
 
 The local onboarding test uses two commands after installation to initialize
 and connect a simulated Claude executable in on-demand mode. An independent
-check adds two commands, preview and approval. With an eligible correction
+check adds one approval command if `init` already displays the sole preview,
+or two commands for a custom preview and approval. With an eligible correction
 already observed, the reviewed path to a supported lesson adds three more,
 inbox, plan and approved run. A fresh session can then retrieve the lesson
 without a search command. These counts exclude the agent's own work and
@@ -61,7 +62,11 @@ hardknock learning verify --check 'cargo test' --approve "$digest"
 
 Use repeated `--check` options in the same order for multiple checks.
 Approval covers the canonical project root, HEAD, named project markers and
-lockfiles, check text and order, shell digest and evaluator timeout. The
+lockfiles, check text and order, shell digest and evaluator timeout.
+Plan v2 also binds the search path, resolved simple command executables,
+direct local programs and simple interpreter script arguments. Older
+approvals require review. Shell pipelines, indirect scripts and transitive
+dependencies are outside this fingerprint. Review the complete invocation. The
 Bridge checks those facts before verification. An unavailable or changed
 fact leaves the outcome unknown. Inspect with `hardknock init` on a clean
 checkout and review again when appropriate. Withdraw consent from the
@@ -155,3 +160,24 @@ The developer remains responsible for host installation and compatibility,
 granting setup and verification consent, reviewing trials, deciding whether
 to apply advice, revalidating changed projects and separately authorizing
 external effects. Live Claude and Codex transfer remains unqualified.
+
+## Fixture measurements
+
+One local run of `cargo test --all-features --test onboarding --test native_learning -- --nocapture --test-threads=1`
+measured 726 ms for init and on-demand connection to a simulated Claude
+executable (two commands, no evaluator approval). In a separate approved
+ten-action fixture the first checked episode appeared 424 ms after session
+start and the lesson had replay support at 1,916 ms, including a Bridge
+restart and automated review. There were two explicit approvals across
+the full path, one for verification and one for replay. This session
+produced one review item, zero unexpected or duplicate items and one
+delivery on a fresh consumer. These are single fixture timings without
+human deliberation, installation or model latency.
+
+Use `status` to inspect connection, verifier, most recent session here,
+and home-wide counts. Checked Bridge failures exclude replay trials.
+Retrieval and delivery counts reflect recorded Bridge decisions, without
+proof that a model read them. Repeated correction advice in an unchanged
+session is suppressed. Policy decisions remain in force. Inspect
+`episodes list`, `lessons list` and `lessons explain ID` before inferring
+anything from a subsequent pass. It cannot establish a prevented failure.

@@ -55,7 +55,7 @@ does not qualify a live host, confer execution authority, or publish a release.
   It cannot estimate how often agents improve in real repositories.
 - **M9.** [Learning episodes](learning-episodes.md) link recorded checkpoints,
   typed observations and optional controlled reconstruction. Three tracked
-  copy workflows passed locally. Hosts must expose intermediate run boundaries.
+  copy workflows passed locally. M15 adds native boundaries for eligible sessions.
   Arbitrary patches, unobserved writers and human or nested actor attribution
   remain unqualified.
 - **M10.** [Structural retrieval](structural-retrieval.md) applies the same
@@ -83,3 +83,8 @@ does not qualify a live host, confer execution authority, or publish a release.
   hard-scope violations across all 54 cases. Task-only retrieval had six.
   These are offline diagnostic runs. Arbitrary generators, unobserved
   operations and live-agent benefit remain unqualified.
+
+- **M15.** [Native checkpoints](learning-episodes.md#native-checkpoints)
+  add intermediate attempts to the two managed adapters with digest-approved
+  checks. See [qualification](compatibility-matrix.md#native-learning-qualification-m15)
+  and [onboarding measurements](quiet-learning.md#fixture-measurements).

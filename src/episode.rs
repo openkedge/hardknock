@@ -23,14 +23,20 @@ type Files = BTreeMap<String, String>;
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct ActionContext {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) observation: Option<crate::bridge::protocol::ToolObservation>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) reconstruction: Option<String>,
     task: String,
-    overlapping: bool,
+    pub(crate) overlapping: bool,
     config_changed: bool,
 }
 
 impl ActionContext {
     pub(crate) fn at_proposal(session: &Session, config_changed: bool, concurrent: bool) -> Self {
         Self {
+            observation: None,
+            reconstruction: None,
             task: task_hash(&session.task),
             overlapping: concurrent
                 || session.actions[session.next_action_start..]
@@ -94,6 +100,10 @@ pub enum Reason {
     BudgetExceeded,
     NoReplayRecipe,
     NoIndependentVerification,
+    AmbiguousWriter,
+    MissingObservation,
+    StaleApproval,
+    CheckDisagreement,
     NonReproducible,
 }
 
@@ -205,7 +215,7 @@ fn read_beneath(root: &Path, path: &str, max: u64) -> Option<Vec<u8>> {
 
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct Snapshot {
-    files: Files,
+    pub(crate) files: Files,
     environment: String,
 }
 
@@ -269,7 +279,7 @@ impl Snapshot {
     }
 }
 
-fn file_path(root: &Path, path: &str) -> Option<String> {
+pub(crate) fn file_path(root: &Path, path: &str) -> Option<String> {
     let p = Path::new(path);
     let p = if p.is_absolute() {
         p.strip_prefix(root).ok()?.to_str()?
@@ -279,7 +289,7 @@ fn file_path(root: &Path, path: &str) -> Option<String> {
     relative_file(p).then(|| p.into())
 }
 
-fn operation(root: &Path, action: &NormalizedAction) -> (Category, Option<Change>) {
+pub(crate) fn operation(root: &Path, action: &NormalizedAction) -> (Category, Option<Change>) {
     use Category::*;
     let command = match action {
         NormalizedAction::FileRead { path } if file_path(root, path).is_some() => {
@@ -351,6 +361,25 @@ impl Checkpoint {
             }
             _ => None,
         };
+        if let Some(window) = &session.native {
+            if let Some(issue) = window.issue {
+                reason = Some(issue);
+            } else if !window.matches_checks(&exp.evaluation.spec.checks) {
+                reason = Some(Reason::StaleApproval);
+            } else if before
+                .as_ref()
+                .is_ok_and(|snap| !window.matches_snapshot(snap))
+            {
+                reason = Some(Reason::UnrelatedChanges);
+            } else if run.run_id.starts_with("native-check-")
+                && session.actions[run.action_end - 1]
+                    .result
+                    .as_ref()
+                    .is_none_or(|r| r.success != (exp.outcome == Outcome::Success))
+            {
+                reason = reason.or(Some(Reason::CheckDisagreement));
+            }
+        }
         let task = task_hash(&exp.goal);
         if exp.goal.trim().is_empty() || exp.goal == UNKNOWN_TASK {
             reason = Some(Reason::AmbiguousTask)
@@ -365,7 +394,22 @@ impl Checkpoint {
             .take(MAX_ACTIONS)
             .enumerate()
         {
-            let (mut category, change) = operation(&session.cwd, &a.action);
+            let (mut category, mut change) = operation(&session.cwd, &a.action);
+            if session
+                .native
+                .as_ref()
+                .is_some_and(|n| n.trigger(&session.cwd, &a.action))
+            {
+                category = Category::Test;
+                change = None;
+            } else if let Some(Change::Write { script, .. }) = &mut change
+                && script.is_none()
+            {
+                *script = a
+                    .episode_context
+                    .as_ref()
+                    .and_then(|m| m.reconstruction.clone());
+            }
             let policy_restricted = matches!(
                 a.decision,
                 ActionDecision::Block { .. } | ActionDecision::RequireApproval { .. }
@@ -381,7 +425,9 @@ impl Checkpoint {
             } else if policy_restricted {
                 Some(Reason::PolicyDecision)
             } else if let Some(meta) = &a.episode_context {
-                if meta.overlapping {
+                if meta.observation.as_ref().is_some_and(|o| o.ambiguous) {
+                    Some(Reason::AmbiguousWriter)
+                } else if meta.overlapping {
                     Some(Reason::ConcurrentActivity)
                 } else if meta.task != task {
                     Some(Reason::AmbiguousTask)

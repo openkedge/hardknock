@@ -172,3 +172,15 @@ remain available without plugins. `run --experience-budget N` bounds
 additional controlled trials plus retries; the initial task execution is
 outside this additional budget. Native Codex uses `integrate codex run`.
 Generic MCP hosts use `hardknock mcp serve --stdio --workspace PATH`.
+
+## Learning before a turn ends
+
+See the [qualification matrix](compatibility-matrix.md#native-learning-qualification-m15).
+Start a fresh Claude or managed Codex session after [approving a local
+check](quiet-learning.md#approve-verification). A matching completion after
+work in the same checkout can close a checkpoint. The adapter briefly waits
+for independent verification. Slow checks can overlap subsequent activity,
+which can invalidate attribution. Codex command wrappers may prevent an
+exact match. Ordinary item notifications grant no interception rights.
+MCP exposes no tool event stream. Keep using explicit run boundaries for
+custom hosts and private evaluator tables.

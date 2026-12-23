@@ -135,8 +135,10 @@ fn two_command_connection_is_reversible_and_preserves_existing_settings() {
         serde_json::from_slice::<Value>(&output.stdout).unwrap()
     };
     let connect = ["connect", "--agent", "claude", "--mode", "ci"];
+    let begin = std::time::Instant::now();
     call(&["init"]);
     call(&connect);
+    println!("fixture_connect_ms={}", begin.elapsed().as_millis());
     let connections = call(&["connections"]);
     assert_eq!(
         connections["result"]["agents"][0]["state"],
@@ -278,4 +280,26 @@ fn connection_diagnostics_only_observe_pending_recovery() {
         "pending"
     );
     assert!(!home.exists());
+}
+
+#[test]
+fn changing_a_direct_verifier_script_invalidates_approval_without_running_it() {
+    let f = project();
+    let path = f.repo.join("check.sh");
+    fs::write(&path, "touch unexpected\n").unwrap();
+    git(&f.repo, &["add", "."]);
+    git(&f.repo, &["commit", "-m", "verifier"]);
+    let check = "sh ./check.sh";
+    let plan = f.cli(&["learning", "verify", "--check", check], 0);
+    let token = plan["result"]["approval_digest"].as_str().unwrap();
+    f.cli(
+        &["learning", "verify", "--check", check, "--approve", token],
+        0,
+    );
+    fs::write(path, "touch unexpected2\n").unwrap();
+    assert_eq!(
+        f.cli(&["status"], 0)["counts"]["project"]["verification"],
+        "stale"
+    );
+    assert!(!f.repo.join("unexpected").exists() && !f.repo.join("unexpected2").exists());
 }

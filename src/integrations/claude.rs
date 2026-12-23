@@ -59,18 +59,44 @@ pub fn result(payload: &Value) -> ActionResult {
         .as_i64()
         .or_else(|| response["exitCode"].as_i64())
         .and_then(|v| i32::try_from(v).ok());
-    let failure = payload["hook_event_name"] == "PostToolUseFailure"
+    let interrupted = payload["is_interrupt"] == true;
+    let failure = interrupted
+        || payload["hook_event_name"] == "PostToolUseFailure"
         || response["is_error"] == true
         || exit_code.is_some_and(|c| c != 0);
     ActionResult {
         success: !failure,
         exit_code,
-        error_class: failure.then(|| "tool_failure".into()),
-        output_summary: response["stderr"]
-            .as_str()
-            .or_else(|| payload["error"].as_str())
-            .map(|s| crate::bridge::privacy::redact(s, MAX_OUTPUT_BYTES)),
+        error_class: failure.then(|| {
+            if interrupted {
+                "interrupted"
+            } else {
+                "tool_failure"
+            }
+            .into()
+        }),
+        output_summary: None,
         artifacts: vec![],
+    }
+}
+fn observation(payload: &Value) -> ToolObservation {
+    let input = &payload["tool_input"];
+    let digest = |key: &str| {
+        input[key]
+            .as_str()
+            .map(|v| *blake3::hash(v.as_bytes()).as_bytes())
+    };
+    let (before, after) = match payload["tool_name"].as_str() {
+        Some("Write") => (None, digest("content")),
+        Some("Edit") if input["replace_all"] != true && input["old_string"].is_string() => {
+            (digest("old_string"), digest("new_string"))
+        }
+        _ => (None, None),
+    };
+    ToolObservation {
+        before,
+        after,
+        ambiguous: !payload["agent_id"].is_null() || input["run_in_background"] == true,
     }
 }
 pub async fn handle(home: &Path, payload: Value) -> Result<Value> {
@@ -106,7 +132,11 @@ pub async fn handle(home: &Path, payload: Value) -> Result<Value> {
                 .request(AgentEvent::ContextRequested(ContextRequested {
                     action: None,
                     hardknock_session_id: id,
-                    task: None,
+                    task: if event == "UserPromptSubmit" {
+                        payload["prompt"].as_str().and_then(super::task_key)
+                    } else {
+                        None
+                    },
                 }))
                 .await?;
             Ok(
@@ -126,6 +156,7 @@ pub async fn handle(home: &Path, payload: Value) -> Result<Value> {
                     action,
                     context: ActionContext {
                         can_intercept: true,
+                        observation: Some(observation(&payload)),
                         ..Default::default()
                     },
                 }))
@@ -133,9 +164,10 @@ pub async fn handle(home: &Path, payload: Value) -> Result<Value> {
             Ok(hook_response(&serde_json::from_value(decision)?))
         }
         "PostToolUse" | "PostToolUseFailure" => {
-            client
+            client.timeout = Duration::from_secs(2);
+            let response = client
                 .request(AgentEvent::ActionCompleted(ActionCompleted {
-                    hardknock_session_id: id,
+                    hardknock_session_id: id.clone(),
                     action_id: required(&payload, "tool_use_id")?.into(),
                     action: normalize(
                         required(&payload, "tool_name")?,
@@ -146,6 +178,7 @@ pub async fn handle(home: &Path, payload: Value) -> Result<Value> {
                     duration_ms: payload["duration_ms"].as_u64().unwrap_or(0),
                 }))
                 .await?;
+            super::settle_checkpoint(&client, &id, &response).await;
             Ok(json!({}))
         }
         "Stop" => {
@@ -181,6 +214,7 @@ pub async fn handle(home: &Path, payload: Value) -> Result<Value> {
             if config.bridge.max_verification_retries == 0 || payload["stop_hook_active"] == true {
                 return Ok(json!({}));
             }
+            let run_id = response["run_id"].as_str().unwrap_or(&run_id).to_owned();
             let mut outcome = response;
             let deadline = tokio::time::Instant::now() + Duration::from_millis(2500);
             for _ in 0..25 {

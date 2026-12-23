@@ -96,3 +96,35 @@ pub async fn status(home: &Path, doctor: bool) -> Result<Value> {
         json!({"doctor":doctor,"configuration":configuration,"bridge_reachable":bridge.is_some(),"agents":agents,"note":"connected means an unended registered session; not a live heartbeat"}),
     )
 }
+
+/// Preserve turn identity without putting the prompt into an Experience.
+fn task_key(task: &str) -> Option<String> {
+    (!task.trim().is_empty())
+        .then(|| format!("native-task-{}", blake3::hash(task.as_bytes()).to_hex()))
+}
+
+// Give a short local check a chance to finish between tools. Never request
+// another agent turn. Slow checks remain subject to the overlap gates.
+async fn settle_checkpoint(client: &BridgeClient, session: &str, response: &Value) {
+    let Some(run) = response["checkpoint"]["run_id"].as_str() else {
+        return;
+    };
+    let _ = tokio::time::timeout(std::time::Duration::from_secs(2), async {
+        loop {
+            tokio::time::sleep(std::time::Duration::from_millis(35)).await;
+            let Ok(status) = client
+                .request(AgentEvent::RunStatus {
+                    hardknock_session_id: session.to_owned(),
+                    run_id: run.to_owned(),
+                })
+                .await
+            else {
+                break;
+            };
+            if status["status"] != "queued" {
+                break;
+            }
+        }
+    })
+    .await;
+}

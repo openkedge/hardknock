@@ -104,6 +104,9 @@ pub enum NormalizedAction {
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ActionContext {
+    /// Host observations can restrict attribution, never authorize evaluation.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub observation: Option<ToolObservation>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub team: Option<crate::team::TeamRuntimeContext>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -123,6 +126,17 @@ pub struct ActionContext {
     #[serde(default)]
     pub can_intercept: bool,
 }
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ToolObservation {
+    #[serde(default)]
+    pub ambiguous: bool,
+    #[serde(default)]
+    pub before: Option<[u8; 32]>,
+    #[serde(default)]
+    pub after: Option<[u8; 32]>,
+}
+
 /// Bounded team protocol payloads. They carry typed IDs/references only and do not
 /// grant authority; the local Store re-resolves every referenced object.
 #[derive(Clone, Debug, Serialize, Deserialize)]

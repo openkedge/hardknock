@@ -171,7 +171,18 @@ pub fn record(
     let evaluator_checks = if learning == crate::store::LearningMode::Off {
         vec![]
     } else {
-        store.verifier(&session.cwd, config)?.1
+        let (status, checks) = store.verifier(&session.cwd, config)?;
+        if run.run_id.starts_with("native-check-")
+            && (status != "approved"
+                || session
+                    .native
+                    .as_ref()
+                    .is_none_or(|n| !n.matches_checks(&checks)))
+        {
+            vec![]
+        } else {
+            checks
+        }
     };
     let evaluator_count = evaluator_checks.len() as u64;
     let evaluator_bytes = evaluator_count.saturating_mul(2).saturating_mul(
@@ -193,17 +204,21 @@ pub fn record(
     let empty = save(&directory.join("empty.txt"), "", ArtifactKind::Stdout)?;
     // This is the final workspace diff relative to HEAD at registration, not exclusive agent attribution.
     // Untracked contents and binary data are not ingested; dirty starts cannot validate transfer.
-    let diff = git(
-        &session.cwd,
-        &[
-            "diff",
-            "--no-ext-diff",
-            "--no-textconv",
-            "--no-renames",
-            &session.starting_state.git_commit,
-            "--",
-        ],
-    );
+    let diff = if session.native.is_some() {
+        Some("Native checkpoint. File contents omitted.".into())
+    } else {
+        git(
+            &session.cwd,
+            &[
+                "diff",
+                "--no-ext-diff",
+                "--no-textconv",
+                "--no-renames",
+                &session.starting_state.git_commit,
+                "--",
+            ],
+        )
+    };
     let diff = save(
         &directory.join("workspace.patch"),
         &redact(
@@ -330,6 +345,20 @@ pub fn record(
     let mut applications = Vec::new();
     let mut observed_actions = Vec::new();
     for action in actions.iter().filter(|a| a.result.is_some()) {
+        if let Some(recipe) = action
+            .episode_context
+            .as_ref()
+            .and_then(|m| m.reconstruction.as_ref())
+        {
+            observed_actions.push(ObservedAction {
+                action: ActionPattern::Custom {
+                    kind: "copy_reconstruction".into(),
+                    value: recipe.clone(),
+                },
+                observer: "bridge-matched-input-v1".into(),
+                artifact: trace.clone(),
+            });
+        }
         if let super::protocol::NormalizedAction::Shell { command, cwd } = &action.action
             && Path::new(cwd) == session.cwd
         {
@@ -450,7 +479,9 @@ pub fn record(
         application_report_errors: vec![],
         resilience: None,
     };
-    if session.clean_start && actions.len() == 1 && experience.observed_actions.len() == 1 {
+    if session.native.is_some() {
+        experience.tags.push("bridge-native-window-v1".into());
+    } else if session.clean_start && actions.len() == 1 && experience.observed_actions.len() == 1 {
         experience.tags.push("bridge-single-shell-v1".into());
     }
     let checkpoint = crate::episode::Checkpoint::observe(session, run, &experience, before, after);
