@@ -291,7 +291,18 @@ async fn codex_build_recovery_before_turn_end() {
     use std::os::unix::fs::PermissionsExt;
     let f = Fixture::new();
     fs::write(f.repo.join(".gitignore"), "/result\n/verified\n").unwrap();
-    fs::write(f.repo.join("Makefile"),"default:\n\t@echo draft > result\nbuild:\n\t@echo ready > result\ntest:\n\t@touch verified\n\t@grep -qx ready result\n").unwrap();
+    // The mock host may overwrite the ignored build product as soon as
+    // it sees the marker. Read and save the first verdict before signaling.
+    fs::write(
+        f.repo.join("Makefile"),
+        concat!(
+            "default:\n\t@echo draft > result\n",
+            "build:\n\t@echo ready > result\n",
+            "test:\n\t@status=0; grep -qx ready result || status=$$?; ",
+            "touch verified; exit $$status\n",
+        ),
+    )
+    .unwrap();
     git(&f.repo, &["add", "."]);
     git(&f.repo, &["commit", "-m", "build targets"]);
     approve(&f);
@@ -318,6 +329,8 @@ async fn codex_build_recovery_before_turn_end() {
                     if Path(cwd, "verified").exists():
                         break
                     time.sleep(0.01)
+                else:
+                    raise RuntimeError("First evaluator did not capture its verdict")
         send(dict(method="turn/completed",params=dict(threadId="thread-fixture",turn=dict(id="turn-fixture",status="completed",items=[],error=None))))
 "#;
     fs::write(&executable, driver).unwrap();

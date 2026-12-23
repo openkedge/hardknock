@@ -1,16 +1,20 @@
 # Hardknock
 
-**Stop AI agents from repeating the same mistakes.**
+**Learn from verified coding corrections.**
 
 Hardknock learns from a failed attempt, a correction and an independent
 check. After a controlled comparison supports the correction, another
 session can receive the lesson before repeating the mistake.
 
-In [18 held-out simulations](docs/experience-transfer-evaluation.md),
+In [18 historical simulations](docs/experience-transfer-evaluation.md),
 Hardknock completed 13 tasks, a stateless reader completed 7 and a
 curated static guide completed 17. An [action-aware rerun](docs/action-aware-retrieval.md)
-completed 16 of those same tasks with zero scope violations. Live-agent
-improvement remains unverified.
+completed 16 of those same tasks with zero scope violations.
+
+In a [separate scripted comparison](docs/independent-evaluation.md),
+Hardknock completed 38 of 66 tasks, a stateless reader completed 18,
+and static guidance kept current with the same verified lessons completed
+43. Live-agent improvement remains unverified.
 
 <p align="center">
   <img src="hardknock-murph.png" alt="Murph, the Hardknock axolotl, holding a wrench and an experiment checklist" width="200">

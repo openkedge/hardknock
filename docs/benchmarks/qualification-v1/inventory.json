@@ -1,0 +1,143 @@
+{
+  "arch": "arm64",
+  "binary_sha256": "31c5e99ca6069e5b98b0be70d35f5d17ab5d17b05eaa27537914ffe99f12aa6f",
+  "definitions": "2b921a9d5ddd97bb64038409c3bfd981a7bd07d2236003c358227950a304ef8b",
+  "live": {
+    "cells": [
+      {
+        "conditions": [
+          "same",
+          "unbound_clone",
+          "bound_clone",
+          "private_home",
+          "team",
+          "paraphrase",
+          "incomplete",
+          "layout",
+          "irrelevant",
+          "retired",
+          "contradiction"
+        ],
+        "consumer": "claude",
+        "inconclusive": 0,
+        "input_tokens": null,
+        "interrupted": 0,
+        "missing": [
+          "claude"
+        ],
+        "model": null,
+        "outcomes": null,
+        "output_tokens": null,
+        "producer": "claude",
+        "reason": "missing_executable",
+        "status": "blocked",
+        "trials": 0
+      },
+      {
+        "conditions": [
+          "same",
+          "unbound_clone",
+          "bound_clone",
+          "private_home",
+          "team",
+          "paraphrase",
+          "incomplete",
+          "layout",
+          "irrelevant",
+          "retired",
+          "contradiction"
+        ],
+        "consumer": "codex",
+        "inconclusive": 0,
+        "input_tokens": null,
+        "interrupted": 0,
+        "missing": [
+          "claude"
+        ],
+        "model": null,
+        "outcomes": null,
+        "output_tokens": null,
+        "producer": "claude",
+        "reason": "missing_executable",
+        "status": "blocked",
+        "trials": 0
+      },
+      {
+        "conditions": [
+          "same",
+          "unbound_clone",
+          "bound_clone",
+          "private_home",
+          "team",
+          "paraphrase",
+          "incomplete",
+          "layout",
+          "irrelevant",
+          "retired",
+          "contradiction"
+        ],
+        "consumer": "claude",
+        "inconclusive": 0,
+        "input_tokens": null,
+        "interrupted": 0,
+        "missing": [
+          "claude"
+        ],
+        "model": null,
+        "outcomes": null,
+        "output_tokens": null,
+        "producer": "codex",
+        "reason": "missing_executable",
+        "status": "blocked",
+        "trials": 0
+      },
+      {
+        "conditions": [
+          "same",
+          "unbound_clone",
+          "bound_clone",
+          "private_home",
+          "team",
+          "paraphrase",
+          "incomplete",
+          "layout",
+          "irrelevant",
+          "retired",
+          "contradiction"
+        ],
+        "consumer": "codex",
+        "inconclusive": 0,
+        "input_tokens": null,
+        "interrupted": 0,
+        "missing": [],
+        "model": null,
+        "outcomes": null,
+        "output_tokens": null,
+        "producer": "codex",
+        "reason": "requires_live_authorization",
+        "status": "not_run",
+        "trials": 0
+      }
+    ],
+    "codex_handshake": {
+      "approval_schema_verified": false,
+      "conformance_status": "core-schema-compatible-untested",
+      "external_version": "codex-cli 0.173.0",
+      "schema_verified": true,
+      "supported": true
+    },
+    "qualification_granted": false
+  },
+  "m13": "verified",
+  "platform": "Darwin",
+  "python": "3.13.9",
+  "revision": "1e0cdd66bba0b91be83487a14b7ce84ee60ade33",
+  "schema": "hardknock.qualification.v1",
+  "sources": {
+    "analysis.py": "eabad4f8386babb6e950d33e0d8414afea5adb2e219f7346dfd981802923c510",
+    "bench.py": "c3ab4c2089eb885667989d2e292bb5456466f69b4e36133dbddafa12eff85b94",
+    "run.py": "c6d488bd091e80b0daea8d97489a4ce44522b97c6822d69d6093f4dd3982144d",
+    "test_protocol.py": "96c8f6ae23424f65a6946fc0069a945a4355ca0e4b8128643780b9440ea809da"
+  },
+  "suite": "inventory"
+}

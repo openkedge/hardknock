@@ -87,3 +87,14 @@ M15 live Claude qualification was **BLOCKED** (executable missing). Live
 Codex was **NOT RUN** (no authorized model session). Neither trace tests
 general host compatibility. The model-free App Server and sanitized hook
 payloads in `tests/native_learning.rs` exercise the real transport locally.
+
+## M17 qualification
+
+The [local host inventory](benchmarks/qualification-v1/inventory.json)
+recorded Codex CLI 0.173.0 as `core-schema-compatible-untested`.
+Core schema checks and App Server initialization passed in an isolated
+home. Approval schema compatibility was not established. Claude Code was
+absent, blocking Claude → Claude, Claude → Codex and Codex → Claude.
+Codex → Codex was **NOT RUN** without separate model authorization.
+The [paired study](independent-evaluation.md) used a deterministic reader.
+No real host pair has been qualified by that study.

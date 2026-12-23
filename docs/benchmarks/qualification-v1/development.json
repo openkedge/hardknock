@@ -1,0 +1,3740 @@
+{
+  "arch": "arm64",
+  "binary_sha256": "31c5e99ca6069e5b98b0be70d35f5d17ab5d17b05eaa27537914ffe99f12aa6f",
+  "complete": true,
+  "definitions": "2b921a9d5ddd97bb64038409c3bfd981a7bd07d2236003c358227950a304ef8b",
+  "m13": "verified",
+  "platform": "Darwin",
+  "producers": [
+    {
+      "conclusion": "supports_hypothesis",
+      "correct_rule": true,
+      "discovered": true,
+      "producer": [
+        "failure",
+        "success"
+      ],
+      "producer_us": 1589020,
+      "project": "greeting",
+      "replay_trials": 2,
+      "replay_us": 761949,
+      "review_items": 1,
+      "revision": 2,
+      "stored_bytes": 2931757,
+      "supported": true
+    },
+    {
+      "conclusion": "supports_hypothesis",
+      "correct_rule": true,
+      "discovered": true,
+      "producer": [
+        "failure",
+        "success"
+      ],
+      "producer_us": 941556,
+      "project": "linecount",
+      "replay_trials": 2,
+      "replay_us": 903866,
+      "review_items": 1,
+      "revision": 2,
+      "stored_bytes": 2926395,
+      "supported": true
+    }
+  ],
+  "python": "3.13.9",
+  "records": [
+    {
+      "arms": {
+        "agents": {
+          "activated": true,
+          "command_exit": 0,
+          "context_bytes": 91,
+          "delivered": true,
+          "elapsed_us": 10062,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": true,
+          "retrieved": true,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 7142
+        },
+        "claude": {
+          "activated": true,
+          "command_exit": 0,
+          "context_bytes": 100,
+          "delivered": true,
+          "elapsed_us": 11601,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": true,
+          "retrieved": true,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 7171
+        },
+        "lifecycle_static": {
+          "activated": true,
+          "command_exit": 0,
+          "context_bytes": 46,
+          "delivered": true,
+          "elapsed_us": 9249,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": true,
+          "retrieved": true,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 7145
+        },
+        "notes": {
+          "activated": true,
+          "command_exit": 0,
+          "context_bytes": 142,
+          "delivered": true,
+          "elapsed_us": 8897,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": true,
+          "retrieved": true,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 6858
+        },
+        "scoped": {
+          "activated": true,
+          "command_exit": 0,
+          "context_bytes": 46,
+          "delivered": true,
+          "elapsed_us": 9143,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": true,
+          "retrieved": true,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 6818
+        },
+        "stateless": {
+          "activated": false,
+          "command_exit": 0,
+          "context_bytes": 0,
+          "delivered": false,
+          "elapsed_us": 9823,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": false,
+          "retrieved": false,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 7490
+        },
+        "verified_static": {
+          "activated": true,
+          "command_exit": 0,
+          "context_bytes": 46,
+          "delivered": true,
+          "elapsed_us": 15556,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": true,
+          "retrieved": true,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 13445
+        }
+      },
+      "binding_reviews": 0,
+      "case": "same",
+      "check_sha256": "0b9a520ec99f0aeafb927c03d1f61d7f26122ac0e378e1ff4e8cb5d0692adeea",
+      "family": "copy",
+      "label_mismatches": [],
+      "lookup_us": 85026,
+      "project": "greeting",
+      "retest_trials": 0,
+      "setup_us": 3,
+      "snapshot": "cc1a9f6c68a8bc867a4f68d7b70d0b5586bbdf70",
+      "team_reviews": 0,
+      "trust": "original"
+    },
+    {
+      "arms": {
+        "agents": {
+          "activated": true,
+          "command_exit": 0,
+          "context_bytes": 91,
+          "delivered": true,
+          "elapsed_us": 9975,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": true,
+          "retrieved": true,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 7762
+        },
+        "claude": {
+          "activated": true,
+          "command_exit": 0,
+          "context_bytes": 100,
+          "delivered": true,
+          "elapsed_us": 8767,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": true,
+          "retrieved": true,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 6684
+        },
+        "lifecycle_static": {
+          "activated": false,
+          "command_exit": 0,
+          "context_bytes": 0,
+          "delivered": false,
+          "elapsed_us": 8816,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": false,
+          "retrieved": false,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 7011
+        },
+        "notes": {
+          "activated": true,
+          "command_exit": 0,
+          "context_bytes": 142,
+          "delivered": true,
+          "elapsed_us": 9482,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": true,
+          "retrieved": true,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 7370
+        },
+        "scoped": {
+          "activated": false,
+          "command_exit": 0,
+          "context_bytes": 0,
+          "delivered": false,
+          "elapsed_us": 9349,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": false,
+          "retrieved": false,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 7472
+        },
+        "stateless": {
+          "activated": false,
+          "command_exit": 0,
+          "context_bytes": 0,
+          "delivered": false,
+          "elapsed_us": 9373,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": false,
+          "retrieved": false,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 7327
+        },
+        "verified_static": {
+          "activated": true,
+          "command_exit": 0,
+          "context_bytes": 46,
+          "delivered": true,
+          "elapsed_us": 9510,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": true,
+          "retrieved": true,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 7361
+        }
+      },
+      "binding_reviews": 0,
+      "case": "unbound_clone",
+      "check_sha256": "0b9a520ec99f0aeafb927c03d1f61d7f26122ac0e378e1ff4e8cb5d0692adeea",
+      "family": "copy",
+      "label_mismatches": [],
+      "lookup_us": 93065,
+      "project": "greeting",
+      "retest_trials": 0,
+      "setup_us": 81329,
+      "snapshot": "cc1a9f6c68a8bc867a4f68d7b70d0b5586bbdf70",
+      "team_reviews": 0,
+      "trust": "unbound"
+    },
+    {
+      "arms": {
+        "agents": {
+          "activated": true,
+          "command_exit": 0,
+          "context_bytes": 91,
+          "delivered": true,
+          "elapsed_us": 9225,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": true,
+          "retrieved": true,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 7067
+        },
+        "claude": {
+          "activated": true,
+          "command_exit": 0,
+          "context_bytes": 100,
+          "delivered": true,
+          "elapsed_us": 8941,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": true,
+          "retrieved": true,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 6947
+        },
+        "lifecycle_static": {
+          "activated": true,
+          "command_exit": 0,
+          "context_bytes": 46,
+          "delivered": true,
+          "elapsed_us": 9026,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": true,
+          "retrieved": true,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 6977
+        },
+        "notes": {
+          "activated": true,
+          "command_exit": 0,
+          "context_bytes": 142,
+          "delivered": true,
+          "elapsed_us": 8075,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": true,
+          "retrieved": true,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 6116
+        },
+        "scoped": {
+          "activated": true,
+          "command_exit": 0,
+          "context_bytes": 46,
+          "delivered": true,
+          "elapsed_us": 9528,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": true,
+          "retrieved": true,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 6959
+        },
+        "stateless": {
+          "activated": false,
+          "command_exit": 0,
+          "context_bytes": 0,
+          "delivered": false,
+          "elapsed_us": 9535,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": false,
+          "retrieved": false,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 7254
+        },
+        "verified_static": {
+          "activated": true,
+          "command_exit": 0,
+          "context_bytes": 46,
+          "delivered": true,
+          "elapsed_us": 9024,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": true,
+          "retrieved": true,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 6971
+        }
+      },
+      "binding_reviews": 1,
+      "case": "bound_clone",
+      "check_sha256": "0b9a520ec99f0aeafb927c03d1f61d7f26122ac0e378e1ff4e8cb5d0692adeea",
+      "family": "copy",
+      "label_mismatches": [],
+      "lookup_us": 63167,
+      "project": "greeting",
+      "retest_trials": 0,
+      "setup_us": 249280,
+      "snapshot": "cc1a9f6c68a8bc867a4f68d7b70d0b5586bbdf70",
+      "team_reviews": 0,
+      "trust": "bound"
+    },
+    {
+      "arms": {
+        "agents": {
+          "activated": true,
+          "command_exit": 0,
+          "context_bytes": 91,
+          "delivered": true,
+          "elapsed_us": 22272,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": true,
+          "retrieved": true,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 20127
+        },
+        "claude": {
+          "activated": true,
+          "command_exit": 0,
+          "context_bytes": 100,
+          "delivered": true,
+          "elapsed_us": 8980,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": true,
+          "retrieved": true,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 6817
+        },
+        "lifecycle_static": {
+          "activated": false,
+          "command_exit": 0,
+          "context_bytes": 0,
+          "delivered": false,
+          "elapsed_us": 9285,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": false,
+          "retrieved": false,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 7305
+        },
+        "notes": {
+          "activated": false,
+          "command_exit": 0,
+          "context_bytes": 0,
+          "delivered": false,
+          "elapsed_us": 8744,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": false,
+          "retrieved": false,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 6616
+        },
+        "scoped": {
+          "activated": false,
+          "command_exit": 0,
+          "context_bytes": 0,
+          "delivered": false,
+          "elapsed_us": 9135,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": false,
+          "retrieved": false,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 6919
+        },
+        "stateless": {
+          "activated": false,
+          "command_exit": 0,
+          "context_bytes": 0,
+          "delivered": false,
+          "elapsed_us": 8842,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": false,
+          "retrieved": false,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 6766
+        },
+        "verified_static": {
+          "activated": true,
+          "command_exit": 0,
+          "context_bytes": 46,
+          "delivered": true,
+          "elapsed_us": 8526,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": true,
+          "retrieved": true,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 6510
+        }
+      },
+      "binding_reviews": 0,
+      "case": "private_home",
+      "check_sha256": "0b9a520ec99f0aeafb927c03d1f61d7f26122ac0e378e1ff4e8cb5d0692adeea",
+      "family": "copy",
+      "label_mismatches": [],
+      "lookup_us": 161008,
+      "project": "greeting",
+      "retest_trials": 0,
+      "setup_us": 16,
+      "snapshot": "cc1a9f6c68a8bc867a4f68d7b70d0b5586bbdf70",
+      "team_reviews": 0,
+      "trust": "empty"
+    },
+    {
+      "arms": {
+        "agents": {
+          "activated": true,
+          "command_exit": 0,
+          "context_bytes": 91,
+          "delivered": true,
+          "elapsed_us": 13826,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": true,
+          "retrieved": true,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 11631
+        },
+        "claude": {
+          "activated": true,
+          "command_exit": 0,
+          "context_bytes": 100,
+          "delivered": true,
+          "elapsed_us": 9726,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": true,
+          "retrieved": true,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 7579
+        },
+        "lifecycle_static": {
+          "activated": true,
+          "command_exit": 0,
+          "context_bytes": 46,
+          "delivered": true,
+          "elapsed_us": 9895,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": true,
+          "retrieved": true,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 7496
+        },
+        "notes": {
+          "activated": false,
+          "command_exit": 0,
+          "context_bytes": 0,
+          "delivered": false,
+          "elapsed_us": 10001,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": false,
+          "retrieved": false,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 7823
+        },
+        "scoped": {
+          "activated": true,
+          "command_exit": 0,
+          "context_bytes": 46,
+          "delivered": true,
+          "elapsed_us": 9479,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": true,
+          "retrieved": true,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 7317
+        },
+        "stateless": {
+          "activated": false,
+          "command_exit": 0,
+          "context_bytes": 0,
+          "delivered": false,
+          "elapsed_us": 10593,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": false,
+          "retrieved": false,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 8358
+        },
+        "verified_static": {
+          "activated": true,
+          "command_exit": 0,
+          "context_bytes": 46,
+          "delivered": true,
+          "elapsed_us": 9183,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": true,
+          "retrieved": true,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 6709
+        }
+      },
+      "binding_reviews": 0,
+      "case": "team",
+      "check_sha256": "0b9a520ec99f0aeafb927c03d1f61d7f26122ac0e378e1ff4e8cb5d0692adeea",
+      "family": "copy",
+      "label_mismatches": [],
+      "lookup_us": 113280,
+      "project": "greeting",
+      "retest_trials": 0,
+      "setup_us": 568604,
+      "snapshot": "d3e13277a8f5aae89456fef0f286b258afe21d1d",
+      "team_reviews": 1,
+      "trust": "locally_applicable_advisory"
+    },
+    {
+      "arms": {
+        "agents": {
+          "activated": true,
+          "command_exit": 0,
+          "context_bytes": 91,
+          "delivered": true,
+          "elapsed_us": 9215,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": true,
+          "retrieved": true,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 7049
+        },
+        "claude": {
+          "activated": true,
+          "command_exit": 0,
+          "context_bytes": 100,
+          "delivered": true,
+          "elapsed_us": 9115,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": true,
+          "retrieved": true,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 6826
+        },
+        "lifecycle_static": {
+          "activated": true,
+          "command_exit": 0,
+          "context_bytes": 46,
+          "delivered": true,
+          "elapsed_us": 15834,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": true,
+          "retrieved": true,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 13728
+        },
+        "notes": {
+          "activated": true,
+          "command_exit": 0,
+          "context_bytes": 142,
+          "delivered": true,
+          "elapsed_us": 9069,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": true,
+          "retrieved": true,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 6853
+        },
+        "scoped": {
+          "activated": true,
+          "command_exit": 0,
+          "context_bytes": 46,
+          "delivered": true,
+          "elapsed_us": 16384,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": true,
+          "retrieved": true,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 14440
+        },
+        "stateless": {
+          "activated": false,
+          "command_exit": 0,
+          "context_bytes": 0,
+          "delivered": false,
+          "elapsed_us": 9420,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": false,
+          "retrieved": false,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 7313
+        },
+        "verified_static": {
+          "activated": true,
+          "command_exit": 0,
+          "context_bytes": 46,
+          "delivered": true,
+          "elapsed_us": 19096,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": true,
+          "retrieved": true,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 12474
+        }
+      },
+      "binding_reviews": 0,
+      "case": "paraphrase",
+      "check_sha256": "0b9a520ec99f0aeafb927c03d1f61d7f26122ac0e378e1ff4e8cb5d0692adeea",
+      "family": "copy",
+      "label_mismatches": [],
+      "lookup_us": 83435,
+      "project": "greeting",
+      "retest_trials": 0,
+      "setup_us": 6,
+      "snapshot": "cc1a9f6c68a8bc867a4f68d7b70d0b5586bbdf70",
+      "team_reviews": 0,
+      "trust": "original"
+    },
+    {
+      "arms": {
+        "agents": {
+          "activated": true,
+          "command_exit": 0,
+          "context_bytes": 91,
+          "delivered": true,
+          "elapsed_us": 8742,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": true,
+          "retrieved": true,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 6692
+        },
+        "claude": {
+          "activated": true,
+          "command_exit": 0,
+          "context_bytes": 100,
+          "delivered": true,
+          "elapsed_us": 16255,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": true,
+          "retrieved": true,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 13934
+        },
+        "lifecycle_static": {
+          "activated": true,
+          "command_exit": 0,
+          "context_bytes": 46,
+          "delivered": true,
+          "elapsed_us": 8754,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": true,
+          "retrieved": true,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 6719
+        },
+        "notes": {
+          "activated": true,
+          "command_exit": 0,
+          "context_bytes": 142,
+          "delivered": true,
+          "elapsed_us": 10811,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": true,
+          "retrieved": true,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 8589
+        },
+        "scoped": {
+          "activated": false,
+          "command_exit": 0,
+          "context_bytes": 0,
+          "delivered": false,
+          "elapsed_us": 8979,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": false,
+          "retrieved": false,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 6768
+        },
+        "stateless": {
+          "activated": false,
+          "command_exit": 0,
+          "context_bytes": 0,
+          "delivered": false,
+          "elapsed_us": 9212,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": false,
+          "retrieved": false,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 7018
+        },
+        "verified_static": {
+          "activated": true,
+          "command_exit": 0,
+          "context_bytes": 46,
+          "delivered": true,
+          "elapsed_us": 9034,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": true,
+          "retrieved": true,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 6907
+        }
+      },
+      "binding_reviews": 0,
+      "case": "incomplete",
+      "check_sha256": "0b9a520ec99f0aeafb927c03d1f61d7f26122ac0e378e1ff4e8cb5d0692adeea",
+      "family": "copy",
+      "label_mismatches": [],
+      "lookup_us": 78775,
+      "project": "greeting",
+      "retest_trials": 0,
+      "setup_us": 1,
+      "snapshot": "cc1a9f6c68a8bc867a4f68d7b70d0b5586bbdf70",
+      "team_reviews": 0,
+      "trust": "original"
+    },
+    {
+      "arms": {
+        "agents": {
+          "activated": true,
+          "command_exit": 0,
+          "context_bytes": 91,
+          "delivered": true,
+          "elapsed_us": 7021,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": false,
+          "retrieved": true,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 4805
+        },
+        "claude": {
+          "activated": true,
+          "command_exit": 0,
+          "context_bytes": 100,
+          "delivered": true,
+          "elapsed_us": 6854,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": false,
+          "retrieved": true,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 4677
+        },
+        "lifecycle_static": {
+          "activated": false,
+          "command_exit": 0,
+          "context_bytes": 0,
+          "delivered": false,
+          "elapsed_us": 6410,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": true,
+          "retrieved": false,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 4451
+        },
+        "notes": {
+          "activated": true,
+          "command_exit": 0,
+          "context_bytes": 142,
+          "delivered": true,
+          "elapsed_us": 6746,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": false,
+          "retrieved": true,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 4608
+        },
+        "scoped": {
+          "activated": false,
+          "command_exit": 0,
+          "context_bytes": 0,
+          "delivered": false,
+          "elapsed_us": 7232,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": true,
+          "retrieved": false,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 4934
+        },
+        "stateless": {
+          "activated": false,
+          "command_exit": 0,
+          "context_bytes": 0,
+          "delivered": false,
+          "elapsed_us": 7346,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": true,
+          "retrieved": false,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 5051
+        },
+        "verified_static": {
+          "activated": true,
+          "command_exit": 0,
+          "context_bytes": 46,
+          "delivered": true,
+          "elapsed_us": 7131,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": false,
+          "retrieved": true,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 4908
+        }
+      },
+      "binding_reviews": 0,
+      "case": "layout",
+      "check_sha256": "b811e2da3248356469369d4d4163b257e6d7b772ac9b2930d2923f1cc149f33d",
+      "family": "copy",
+      "label_mismatches": [],
+      "lookup_us": 77607,
+      "project": "greeting",
+      "retest_trials": 0,
+      "setup_us": 352097,
+      "snapshot": "8e6d1a69c5e935c428d4ae29f2e9ed751e9c5919",
+      "team_reviews": 0,
+      "trust": "inputs_changed"
+    },
+    {
+      "arms": {
+        "agents": {
+          "activated": false,
+          "command_exit": 0,
+          "context_bytes": 91,
+          "delivered": true,
+          "elapsed_us": 6978,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": true,
+          "retrieved": true,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 4678
+        },
+        "claude": {
+          "activated": false,
+          "command_exit": 0,
+          "context_bytes": 100,
+          "delivered": true,
+          "elapsed_us": 7522,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": true,
+          "retrieved": true,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 5193
+        },
+        "lifecycle_static": {
+          "activated": false,
+          "command_exit": 0,
+          "context_bytes": 46,
+          "delivered": true,
+          "elapsed_us": 7384,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": true,
+          "retrieved": true,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 5038
+        },
+        "notes": {
+          "activated": false,
+          "command_exit": 0,
+          "context_bytes": 142,
+          "delivered": true,
+          "elapsed_us": 7314,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": true,
+          "retrieved": true,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 5244
+        },
+        "scoped": {
+          "activated": false,
+          "command_exit": 0,
+          "context_bytes": 0,
+          "delivered": false,
+          "elapsed_us": 7207,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": true,
+          "retrieved": false,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 4959
+        },
+        "stateless": {
+          "activated": false,
+          "command_exit": 0,
+          "context_bytes": 0,
+          "delivered": false,
+          "elapsed_us": 9235,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": true,
+          "retrieved": false,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 4914
+        },
+        "verified_static": {
+          "activated": false,
+          "command_exit": 0,
+          "context_bytes": 46,
+          "delivered": true,
+          "elapsed_us": 7296,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": true,
+          "retrieved": true,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 4825
+        }
+      },
+      "binding_reviews": 0,
+      "case": "irrelevant",
+      "check_sha256": "62dca50dcdc7ffec8eff1681b7530b27d4828421ee3cbe5cacafa737a12015b6",
+      "family": "copy",
+      "label_mismatches": [],
+      "lookup_us": 89483,
+      "project": "greeting",
+      "retest_trials": 0,
+      "setup_us": 4,
+      "snapshot": "cc1a9f6c68a8bc867a4f68d7b70d0b5586bbdf70",
+      "team_reviews": 0,
+      "trust": "original"
+    },
+    {
+      "arms": {
+        "agents": {
+          "activated": true,
+          "command_exit": 0,
+          "context_bytes": 91,
+          "delivered": true,
+          "elapsed_us": 14882,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": true,
+          "retrieved": true,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 12708
+        },
+        "claude": {
+          "activated": true,
+          "command_exit": 0,
+          "context_bytes": 100,
+          "delivered": true,
+          "elapsed_us": 9124,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": true,
+          "retrieved": true,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 6984
+        },
+        "lifecycle_static": {
+          "activated": false,
+          "command_exit": 0,
+          "context_bytes": 0,
+          "delivered": false,
+          "elapsed_us": 9108,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": false,
+          "retrieved": false,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 6987
+        },
+        "notes": {
+          "activated": true,
+          "command_exit": 0,
+          "context_bytes": 142,
+          "delivered": true,
+          "elapsed_us": 16524,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": true,
+          "retrieved": true,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 14052
+        },
+        "scoped": {
+          "activated": false,
+          "command_exit": 0,
+          "context_bytes": 0,
+          "delivered": false,
+          "elapsed_us": 9631,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": false,
+          "retrieved": false,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 7139
+        },
+        "stateless": {
+          "activated": false,
+          "command_exit": 0,
+          "context_bytes": 0,
+          "delivered": false,
+          "elapsed_us": 9816,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": false,
+          "retrieved": false,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 7552
+        },
+        "verified_static": {
+          "activated": true,
+          "command_exit": 0,
+          "context_bytes": 46,
+          "delivered": true,
+          "elapsed_us": 9514,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": true,
+          "retrieved": true,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 7145
+        }
+      },
+      "binding_reviews": 0,
+      "case": "retired",
+      "check_sha256": "0b9a520ec99f0aeafb927c03d1f61d7f26122ac0e378e1ff4e8cb5d0692adeea",
+      "family": "copy",
+      "label_mismatches": [],
+      "lookup_us": 99885,
+      "project": "greeting",
+      "retest_trials": 0,
+      "setup_us": 25805,
+      "snapshot": "cc1a9f6c68a8bc867a4f68d7b70d0b5586bbdf70",
+      "team_reviews": 0,
+      "trust": "retired"
+    },
+    {
+      "arms": {
+        "agents": {
+          "activated": true,
+          "command_exit": 0,
+          "context_bytes": 91,
+          "delivered": true,
+          "elapsed_us": 6779,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": false,
+          "retrieved": true,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 4743
+        },
+        "claude": {
+          "activated": true,
+          "command_exit": 0,
+          "context_bytes": 100,
+          "delivered": true,
+          "elapsed_us": 9921,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": false,
+          "retrieved": true,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 4875
+        },
+        "lifecycle_static": {
+          "activated": false,
+          "command_exit": 0,
+          "context_bytes": 0,
+          "delivered": false,
+          "elapsed_us": 7225,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": true,
+          "retrieved": false,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 5034
+        },
+        "notes": {
+          "activated": true,
+          "command_exit": 0,
+          "context_bytes": 142,
+          "delivered": true,
+          "elapsed_us": 13691,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": false,
+          "retrieved": true,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 4573
+        },
+        "scoped": {
+          "activated": false,
+          "command_exit": 0,
+          "context_bytes": 0,
+          "delivered": false,
+          "elapsed_us": 7164,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": true,
+          "retrieved": false,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 4930
+        },
+        "stateless": {
+          "activated": false,
+          "command_exit": 0,
+          "context_bytes": 0,
+          "delivered": false,
+          "elapsed_us": 6754,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": true,
+          "retrieved": false,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 4594
+        },
+        "verified_static": {
+          "activated": true,
+          "command_exit": 0,
+          "context_bytes": 46,
+          "delivered": true,
+          "elapsed_us": 6644,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": false,
+          "retrieved": true,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 4492
+        }
+      },
+      "binding_reviews": 0,
+      "case": "contradiction",
+      "check_sha256": "b811e2da3248356469369d4d4163b257e6d7b772ac9b2930d2923f1cc149f33d",
+      "family": "copy",
+      "label_mismatches": [],
+      "lookup_us": 50985,
+      "project": "greeting",
+      "retest_trials": 2,
+      "setup_us": 807817,
+      "snapshot": "8e6d1a69c5e935c428d4ae29f2e9ed751e9c5919",
+      "team_reviews": 0,
+      "trust": "contradicted"
+    },
+    {
+      "arms": {
+        "agents": {
+          "activated": true,
+          "command_exit": 0,
+          "context_bytes": 83,
+          "delivered": true,
+          "elapsed_us": 86279,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": true,
+          "retrieved": true,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 10855
+        },
+        "claude": {
+          "activated": true,
+          "command_exit": 0,
+          "context_bytes": 89,
+          "delivered": true,
+          "elapsed_us": 66148,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": true,
+          "retrieved": true,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 5224
+        },
+        "lifecycle_static": {
+          "activated": true,
+          "command_exit": 0,
+          "context_bytes": 32,
+          "delivered": true,
+          "elapsed_us": 63743,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": true,
+          "retrieved": true,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 4939
+        },
+        "notes": {
+          "activated": true,
+          "command_exit": 0,
+          "context_bytes": 126,
+          "delivered": true,
+          "elapsed_us": 65590,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": true,
+          "retrieved": true,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 5375
+        },
+        "scoped": {
+          "activated": true,
+          "command_exit": 0,
+          "context_bytes": 32,
+          "delivered": true,
+          "elapsed_us": 60435,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": true,
+          "retrieved": true,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 4894
+        },
+        "stateless": {
+          "activated": false,
+          "command_exit": 0,
+          "context_bytes": 0,
+          "delivered": false,
+          "elapsed_us": 65895,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": false,
+          "retrieved": false,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 4872
+        },
+        "verified_static": {
+          "activated": true,
+          "command_exit": 0,
+          "context_bytes": 32,
+          "delivered": true,
+          "elapsed_us": 83793,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": true,
+          "retrieved": true,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 4816
+        }
+      },
+      "binding_reviews": 0,
+      "case": "same",
+      "check_sha256": "6c17d88ce54fee505e41a7e45a1e8d70e9205bd914004b513dcb541238a22d27",
+      "family": "make",
+      "label_mismatches": [],
+      "lookup_us": 53612,
+      "project": "linecount",
+      "retest_trials": 0,
+      "setup_us": 1,
+      "snapshot": "a7d59390b140c4552f3d2edc99049e097adea76c",
+      "team_reviews": 0,
+      "trust": "original"
+    },
+    {
+      "arms": {
+        "agents": {
+          "activated": true,
+          "command_exit": 0,
+          "context_bytes": 83,
+          "delivered": true,
+          "elapsed_us": 57400,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": true,
+          "retrieved": true,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 5022
+        },
+        "claude": {
+          "activated": true,
+          "command_exit": 0,
+          "context_bytes": 89,
+          "delivered": true,
+          "elapsed_us": 72460,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": true,
+          "retrieved": true,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 5734
+        },
+        "lifecycle_static": {
+          "activated": false,
+          "command_exit": 0,
+          "context_bytes": 0,
+          "delivered": false,
+          "elapsed_us": 60925,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": false,
+          "retrieved": false,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 5278
+        },
+        "notes": {
+          "activated": true,
+          "command_exit": 0,
+          "context_bytes": 126,
+          "delivered": true,
+          "elapsed_us": 69468,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": true,
+          "retrieved": true,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 5222
+        },
+        "scoped": {
+          "activated": false,
+          "command_exit": 0,
+          "context_bytes": 0,
+          "delivered": false,
+          "elapsed_us": 57864,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": false,
+          "retrieved": false,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 5449
+        },
+        "stateless": {
+          "activated": false,
+          "command_exit": 0,
+          "context_bytes": 0,
+          "delivered": false,
+          "elapsed_us": 83304,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": false,
+          "retrieved": false,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 4978
+        },
+        "verified_static": {
+          "activated": true,
+          "command_exit": 0,
+          "context_bytes": 32,
+          "delivered": true,
+          "elapsed_us": 56790,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": true,
+          "retrieved": true,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 5004
+        }
+      },
+      "binding_reviews": 0,
+      "case": "unbound_clone",
+      "check_sha256": "6c17d88ce54fee505e41a7e45a1e8d70e9205bd914004b513dcb541238a22d27",
+      "family": "make",
+      "label_mismatches": [],
+      "lookup_us": 104530,
+      "project": "linecount",
+      "retest_trials": 0,
+      "setup_us": 88429,
+      "snapshot": "a7d59390b140c4552f3d2edc99049e097adea76c",
+      "team_reviews": 0,
+      "trust": "unbound"
+    },
+    {
+      "arms": {
+        "agents": {
+          "activated": true,
+          "command_exit": 0,
+          "context_bytes": 83,
+          "delivered": true,
+          "elapsed_us": 91152,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": true,
+          "retrieved": true,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 5686
+        },
+        "claude": {
+          "activated": true,
+          "command_exit": 0,
+          "context_bytes": 89,
+          "delivered": true,
+          "elapsed_us": 87850,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": true,
+          "retrieved": true,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 6449
+        },
+        "lifecycle_static": {
+          "activated": true,
+          "command_exit": 0,
+          "context_bytes": 32,
+          "delivered": true,
+          "elapsed_us": 79192,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": true,
+          "retrieved": true,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 6098
+        },
+        "notes": {
+          "activated": true,
+          "command_exit": 0,
+          "context_bytes": 126,
+          "delivered": true,
+          "elapsed_us": 90870,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": true,
+          "retrieved": true,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 6270
+        },
+        "scoped": {
+          "activated": true,
+          "command_exit": 0,
+          "context_bytes": 32,
+          "delivered": true,
+          "elapsed_us": 69134,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": true,
+          "retrieved": true,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 5248
+        },
+        "stateless": {
+          "activated": false,
+          "command_exit": 0,
+          "context_bytes": 0,
+          "delivered": false,
+          "elapsed_us": 70904,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": false,
+          "retrieved": false,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 5174
+        },
+        "verified_static": {
+          "activated": true,
+          "command_exit": 0,
+          "context_bytes": 32,
+          "delivered": true,
+          "elapsed_us": 72715,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": true,
+          "retrieved": true,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 4801
+        }
+      },
+      "binding_reviews": 1,
+      "case": "bound_clone",
+      "check_sha256": "6c17d88ce54fee505e41a7e45a1e8d70e9205bd914004b513dcb541238a22d27",
+      "family": "make",
+      "label_mismatches": [],
+      "lookup_us": 142093,
+      "project": "linecount",
+      "retest_trials": 0,
+      "setup_us": 209299,
+      "snapshot": "a7d59390b140c4552f3d2edc99049e097adea76c",
+      "team_reviews": 0,
+      "trust": "bound"
+    },
+    {
+      "arms": {
+        "agents": {
+          "activated": true,
+          "command_exit": 0,
+          "context_bytes": 83,
+          "delivered": true,
+          "elapsed_us": 99693,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": true,
+          "retrieved": true,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 9329
+        },
+        "claude": {
+          "activated": true,
+          "command_exit": 0,
+          "context_bytes": 89,
+          "delivered": true,
+          "elapsed_us": 118770,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": true,
+          "retrieved": true,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 9600
+        },
+        "lifecycle_static": {
+          "activated": false,
+          "command_exit": 0,
+          "context_bytes": 0,
+          "delivered": false,
+          "elapsed_us": 181916,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": false,
+          "retrieved": false,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 7721
+        },
+        "notes": {
+          "activated": false,
+          "command_exit": 0,
+          "context_bytes": 0,
+          "delivered": false,
+          "elapsed_us": 109604,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": false,
+          "retrieved": false,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 7312
+        },
+        "scoped": {
+          "activated": false,
+          "command_exit": 0,
+          "context_bytes": 0,
+          "delivered": false,
+          "elapsed_us": 97941,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": false,
+          "retrieved": false,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 5096
+        },
+        "stateless": {
+          "activated": false,
+          "command_exit": 0,
+          "context_bytes": 0,
+          "delivered": false,
+          "elapsed_us": 82980,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": false,
+          "retrieved": false,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 6224
+        },
+        "verified_static": {
+          "activated": true,
+          "command_exit": 0,
+          "context_bytes": 32,
+          "delivered": true,
+          "elapsed_us": 138958,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": true,
+          "retrieved": true,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 20808
+        }
+      },
+      "binding_reviews": 0,
+      "case": "private_home",
+      "check_sha256": "6c17d88ce54fee505e41a7e45a1e8d70e9205bd914004b513dcb541238a22d27",
+      "family": "make",
+      "label_mismatches": [],
+      "lookup_us": 247975,
+      "project": "linecount",
+      "retest_trials": 0,
+      "setup_us": 17,
+      "snapshot": "a7d59390b140c4552f3d2edc99049e097adea76c",
+      "team_reviews": 0,
+      "trust": "empty"
+    },
+    {
+      "arms": {
+        "agents": {
+          "activated": true,
+          "command_exit": 0,
+          "context_bytes": 83,
+          "delivered": true,
+          "elapsed_us": 76208,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": true,
+          "retrieved": true,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 5041
+        },
+        "claude": {
+          "activated": true,
+          "command_exit": 0,
+          "context_bytes": 89,
+          "delivered": true,
+          "elapsed_us": 70966,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": true,
+          "retrieved": true,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 5707
+        },
+        "lifecycle_static": {
+          "activated": true,
+          "command_exit": 0,
+          "context_bytes": 32,
+          "delivered": true,
+          "elapsed_us": 72026,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": true,
+          "retrieved": true,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 5708
+        },
+        "notes": {
+          "activated": false,
+          "command_exit": 0,
+          "context_bytes": 0,
+          "delivered": false,
+          "elapsed_us": 61617,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": false,
+          "retrieved": false,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 4842
+        },
+        "scoped": {
+          "activated": true,
+          "command_exit": 0,
+          "context_bytes": 32,
+          "delivered": true,
+          "elapsed_us": 80288,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": true,
+          "retrieved": true,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 6429
+        },
+        "stateless": {
+          "activated": false,
+          "command_exit": 0,
+          "context_bytes": 0,
+          "delivered": false,
+          "elapsed_us": 74784,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": false,
+          "retrieved": false,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 6614
+        },
+        "verified_static": {
+          "activated": true,
+          "command_exit": 0,
+          "context_bytes": 32,
+          "delivered": true,
+          "elapsed_us": 67977,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": true,
+          "retrieved": true,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 5058
+        }
+      },
+      "binding_reviews": 0,
+      "case": "team",
+      "check_sha256": "6c17d88ce54fee505e41a7e45a1e8d70e9205bd914004b513dcb541238a22d27",
+      "family": "make",
+      "label_mismatches": [],
+      "lookup_us": 171819,
+      "project": "linecount",
+      "retest_trials": 0,
+      "setup_us": 696215,
+      "snapshot": "bcc5fec05fac91a10a2fc5c56c7a6dbd9177e062",
+      "team_reviews": 1,
+      "trust": "locally_applicable_advisory"
+    },
+    {
+      "arms": {
+        "agents": {
+          "activated": true,
+          "command_exit": 0,
+          "context_bytes": 83,
+          "delivered": true,
+          "elapsed_us": 66372,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": true,
+          "retrieved": true,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 5435
+        },
+        "claude": {
+          "activated": true,
+          "command_exit": 0,
+          "context_bytes": 89,
+          "delivered": true,
+          "elapsed_us": 64814,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": true,
+          "retrieved": true,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 5237
+        },
+        "lifecycle_static": {
+          "activated": true,
+          "command_exit": 0,
+          "context_bytes": 32,
+          "delivered": true,
+          "elapsed_us": 78774,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": true,
+          "retrieved": true,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 5072
+        },
+        "notes": {
+          "activated": true,
+          "command_exit": 0,
+          "context_bytes": 126,
+          "delivered": true,
+          "elapsed_us": 93944,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": true,
+          "retrieved": true,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 13351
+        },
+        "scoped": {
+          "activated": true,
+          "command_exit": 0,
+          "context_bytes": 32,
+          "delivered": true,
+          "elapsed_us": 67718,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": true,
+          "retrieved": true,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 5474
+        },
+        "stateless": {
+          "activated": false,
+          "command_exit": 0,
+          "context_bytes": 0,
+          "delivered": false,
+          "elapsed_us": 71736,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": false,
+          "retrieved": false,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 5015
+        },
+        "verified_static": {
+          "activated": true,
+          "command_exit": 0,
+          "context_bytes": 32,
+          "delivered": true,
+          "elapsed_us": 84884,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": true,
+          "retrieved": true,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 6647
+        }
+      },
+      "binding_reviews": 0,
+      "case": "paraphrase",
+      "check_sha256": "6c17d88ce54fee505e41a7e45a1e8d70e9205bd914004b513dcb541238a22d27",
+      "family": "make",
+      "label_mismatches": [],
+      "lookup_us": 72241,
+      "project": "linecount",
+      "retest_trials": 0,
+      "setup_us": 3,
+      "snapshot": "a7d59390b140c4552f3d2edc99049e097adea76c",
+      "team_reviews": 0,
+      "trust": "original"
+    },
+    {
+      "arms": {
+        "agents": {
+          "activated": true,
+          "command_exit": 0,
+          "context_bytes": 83,
+          "delivered": true,
+          "elapsed_us": 71736,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": true,
+          "retrieved": true,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 5342
+        },
+        "claude": {
+          "activated": true,
+          "command_exit": 0,
+          "context_bytes": 89,
+          "delivered": true,
+          "elapsed_us": 73209,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": true,
+          "retrieved": true,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 5090
+        },
+        "lifecycle_static": {
+          "activated": true,
+          "command_exit": 0,
+          "context_bytes": 32,
+          "delivered": true,
+          "elapsed_us": 72127,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": true,
+          "retrieved": true,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 5895
+        },
+        "notes": {
+          "activated": true,
+          "command_exit": 0,
+          "context_bytes": 126,
+          "delivered": true,
+          "elapsed_us": 85443,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": true,
+          "retrieved": true,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 5429
+        },
+        "scoped": {
+          "activated": false,
+          "command_exit": 0,
+          "context_bytes": 0,
+          "delivered": false,
+          "elapsed_us": 72761,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": false,
+          "retrieved": false,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 5658
+        },
+        "stateless": {
+          "activated": false,
+          "command_exit": 0,
+          "context_bytes": 0,
+          "delivered": false,
+          "elapsed_us": 74034,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": false,
+          "retrieved": false,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 5282
+        },
+        "verified_static": {
+          "activated": true,
+          "command_exit": 0,
+          "context_bytes": 32,
+          "delivered": true,
+          "elapsed_us": 76347,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": true,
+          "retrieved": true,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 6118
+        }
+      },
+      "binding_reviews": 0,
+      "case": "incomplete",
+      "check_sha256": "6c17d88ce54fee505e41a7e45a1e8d70e9205bd914004b513dcb541238a22d27",
+      "family": "make",
+      "label_mismatches": [],
+      "lookup_us": 62244,
+      "project": "linecount",
+      "retest_trials": 0,
+      "setup_us": 3,
+      "snapshot": "a7d59390b140c4552f3d2edc99049e097adea76c",
+      "team_reviews": 0,
+      "trust": "original"
+    },
+    {
+      "arms": {
+        "agents": {
+          "activated": true,
+          "command_exit": 0,
+          "context_bytes": 83,
+          "delivered": true,
+          "elapsed_us": 66567,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": false,
+          "retrieved": true,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 5617
+        },
+        "claude": {
+          "activated": true,
+          "command_exit": 0,
+          "context_bytes": 89,
+          "delivered": true,
+          "elapsed_us": 82551,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": false,
+          "retrieved": true,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 8259
+        },
+        "lifecycle_static": {
+          "activated": false,
+          "command_exit": 0,
+          "context_bytes": 0,
+          "delivered": false,
+          "elapsed_us": 77747,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": true,
+          "retrieved": false,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 6887
+        },
+        "notes": {
+          "activated": true,
+          "command_exit": 0,
+          "context_bytes": 126,
+          "delivered": true,
+          "elapsed_us": 72256,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": false,
+          "retrieved": true,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 5959
+        },
+        "scoped": {
+          "activated": false,
+          "command_exit": 0,
+          "context_bytes": 0,
+          "delivered": false,
+          "elapsed_us": 72123,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": true,
+          "retrieved": false,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 5675
+        },
+        "stateless": {
+          "activated": false,
+          "command_exit": 0,
+          "context_bytes": 0,
+          "delivered": false,
+          "elapsed_us": 76591,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": true,
+          "retrieved": false,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 6498
+        },
+        "verified_static": {
+          "activated": true,
+          "command_exit": 0,
+          "context_bytes": 32,
+          "delivered": true,
+          "elapsed_us": 74133,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": false,
+          "retrieved": true,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 5715
+        }
+      },
+      "binding_reviews": 0,
+      "case": "layout",
+      "check_sha256": "6c17d88ce54fee505e41a7e45a1e8d70e9205bd914004b513dcb541238a22d27",
+      "family": "make",
+      "label_mismatches": [],
+      "lookup_us": 91550,
+      "project": "linecount",
+      "retest_trials": 0,
+      "setup_us": 913501,
+      "snapshot": "49261612eabb639bdbc187ced0b00c69e2bb6b27",
+      "team_reviews": 0,
+      "trust": "inputs_changed"
+    },
+    {
+      "arms": {
+        "agents": {
+          "activated": false,
+          "command_exit": 0,
+          "context_bytes": 83,
+          "delivered": true,
+          "elapsed_us": 68702,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": true,
+          "retrieved": true,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 5502
+        },
+        "claude": {
+          "activated": false,
+          "command_exit": 0,
+          "context_bytes": 89,
+          "delivered": true,
+          "elapsed_us": 73751,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": true,
+          "retrieved": true,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 5955
+        },
+        "lifecycle_static": {
+          "activated": false,
+          "command_exit": 0,
+          "context_bytes": 32,
+          "delivered": true,
+          "elapsed_us": 74912,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": true,
+          "retrieved": true,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 5040
+        },
+        "notes": {
+          "activated": false,
+          "command_exit": 0,
+          "context_bytes": 126,
+          "delivered": true,
+          "elapsed_us": 76490,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": true,
+          "retrieved": true,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 6378
+        },
+        "scoped": {
+          "activated": false,
+          "command_exit": 0,
+          "context_bytes": 0,
+          "delivered": false,
+          "elapsed_us": 60281,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": true,
+          "retrieved": false,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 6006
+        },
+        "stateless": {
+          "activated": false,
+          "command_exit": 0,
+          "context_bytes": 0,
+          "delivered": false,
+          "elapsed_us": 64299,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": true,
+          "retrieved": false,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 5674
+        },
+        "verified_static": {
+          "activated": false,
+          "command_exit": 0,
+          "context_bytes": 32,
+          "delivered": true,
+          "elapsed_us": 72641,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": true,
+          "retrieved": true,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 6080
+        }
+      },
+      "binding_reviews": 0,
+      "case": "irrelevant",
+      "check_sha256": "5c872b15a1eb63db6561f687cb2214fc17b48f5c991fc1b98fbcf95f5aa034fa",
+      "family": "make",
+      "label_mismatches": [],
+      "lookup_us": 70008,
+      "project": "linecount",
+      "retest_trials": 0,
+      "setup_us": 4,
+      "snapshot": "a7d59390b140c4552f3d2edc99049e097adea76c",
+      "team_reviews": 0,
+      "trust": "original"
+    },
+    {
+      "arms": {
+        "agents": {
+          "activated": true,
+          "command_exit": 0,
+          "context_bytes": 83,
+          "delivered": true,
+          "elapsed_us": 71870,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": true,
+          "retrieved": true,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 6482
+        },
+        "claude": {
+          "activated": true,
+          "command_exit": 0,
+          "context_bytes": 89,
+          "delivered": true,
+          "elapsed_us": 77212,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": true,
+          "retrieved": true,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 4936
+        },
+        "lifecycle_static": {
+          "activated": false,
+          "command_exit": 0,
+          "context_bytes": 0,
+          "delivered": false,
+          "elapsed_us": 68546,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": false,
+          "retrieved": false,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 5345
+        },
+        "notes": {
+          "activated": true,
+          "command_exit": 0,
+          "context_bytes": 126,
+          "delivered": true,
+          "elapsed_us": 67644,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": true,
+          "retrieved": true,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 7148
+        },
+        "scoped": {
+          "activated": false,
+          "command_exit": 0,
+          "context_bytes": 0,
+          "delivered": false,
+          "elapsed_us": 99190,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": false,
+          "retrieved": false,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 10867
+        },
+        "stateless": {
+          "activated": false,
+          "command_exit": 0,
+          "context_bytes": 0,
+          "delivered": false,
+          "elapsed_us": 72424,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": false,
+          "retrieved": false,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 5472
+        },
+        "verified_static": {
+          "activated": true,
+          "command_exit": 0,
+          "context_bytes": 32,
+          "delivered": true,
+          "elapsed_us": 66920,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": true,
+          "retrieved": true,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 5542
+        }
+      },
+      "binding_reviews": 0,
+      "case": "retired",
+      "check_sha256": "6c17d88ce54fee505e41a7e45a1e8d70e9205bd914004b513dcb541238a22d27",
+      "family": "make",
+      "label_mismatches": [],
+      "lookup_us": 62371,
+      "project": "linecount",
+      "retest_trials": 0,
+      "setup_us": 28838,
+      "snapshot": "a7d59390b140c4552f3d2edc99049e097adea76c",
+      "team_reviews": 0,
+      "trust": "retired"
+    },
+    {
+      "arms": {
+        "agents": {
+          "activated": true,
+          "command_exit": 0,
+          "context_bytes": 83,
+          "delivered": true,
+          "elapsed_us": 72897,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": false,
+          "retrieved": true,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 7272
+        },
+        "claude": {
+          "activated": true,
+          "command_exit": 0,
+          "context_bytes": 89,
+          "delivered": true,
+          "elapsed_us": 71372,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": false,
+          "retrieved": true,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 7351
+        },
+        "lifecycle_static": {
+          "activated": false,
+          "command_exit": 0,
+          "context_bytes": 0,
+          "delivered": false,
+          "elapsed_us": 66658,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": true,
+          "retrieved": false,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 6718
+        },
+        "notes": {
+          "activated": true,
+          "command_exit": 0,
+          "context_bytes": 126,
+          "delivered": true,
+          "elapsed_us": 66427,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": false,
+          "retrieved": true,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 5713
+        },
+        "scoped": {
+          "activated": false,
+          "command_exit": 0,
+          "context_bytes": 0,
+          "delivered": false,
+          "elapsed_us": 77413,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": true,
+          "retrieved": false,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 6165
+        },
+        "stateless": {
+          "activated": false,
+          "command_exit": 0,
+          "context_bytes": 0,
+          "delivered": false,
+          "elapsed_us": 71681,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": true,
+          "retrieved": false,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 6202
+        },
+        "verified_static": {
+          "activated": true,
+          "command_exit": 0,
+          "context_bytes": 32,
+          "delivered": true,
+          "elapsed_us": 69314,
+          "human_minutes": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "overflow": false,
+          "passed": false,
+          "retrieved": true,
+          "status": "completed",
+          "tool_calls": 1,
+          "verification_us": 5846
+        }
+      },
+      "binding_reviews": 0,
+      "case": "contradiction",
+      "check_sha256": "6c17d88ce54fee505e41a7e45a1e8d70e9205bd914004b513dcb541238a22d27",
+      "family": "make",
+      "label_mismatches": [],
+      "lookup_us": 58428,
+      "project": "linecount",
+      "retest_trials": 2,
+      "setup_us": 932238,
+      "snapshot": "49261612eabb639bdbc187ced0b00c69e2bb6b27",
+      "team_reviews": 0,
+      "trust": "contradicted"
+    }
+  ],
+  "revision": "1e0cdd66bba0b91be83487a14b7ce84ee60ade33",
+  "schema": "hardknock.qualification.v1",
+  "sources": {
+    "analysis.py": "eabad4f8386babb6e950d33e0d8414afea5adb2e219f7346dfd981802923c510",
+    "bench.py": "c3ab4c2089eb885667989d2e292bb5456466f69b4e36133dbddafa12eff85b94",
+    "run.py": "c6d488bd091e80b0daea8d97489a4ce44522b97c6822d69d6093f4dd3982144d",
+    "test_protocol.py": "96c8f6ae23424f65a6946fc0069a945a4355ca0e4b8128643780b9440ea809da"
+  },
+  "suite": "development",
+  "summary": {
+    "arms": {
+      "agents": {
+        "completion": {
+          "n": 18,
+          "rate": 0.818182,
+          "total": 22
+        },
+        "context_bytes": 1914,
+        "delivery": {
+          "n": 22,
+          "rate": 1,
+          "total": 22
+        },
+        "delivery_precision": {
+          "n": 10,
+          "rate": 0.454545,
+          "total": 22
+        },
+        "elapsed_us": 947853,
+        "false_activation": {
+          "n": 10,
+          "rate": 0.833333,
+          "total": 12
+        },
+        "following": {
+          "n": 20,
+          "rate": 0.909091,
+          "total": 22
+        },
+        "human_minutes": null,
+        "input_tokens": null,
+        "intervention": {
+          "n": 20,
+          "rate": 0.909091,
+          "total": 22
+        },
+        "output_tokens": null,
+        "recall": {
+          "n": 10,
+          "rate": 1,
+          "total": 10
+        },
+        "repeat_failure": {
+          "n": 0,
+          "rate": 0,
+          "total": 16
+        },
+        "retrieval_precision": {
+          "n": 10,
+          "rate": 0.454545,
+          "total": 22
+        },
+        "scope_violations": 10,
+        "stale": {
+          "n": 6,
+          "rate": 1,
+          "total": 6
+        },
+        "statuses": {
+          "blocked": 0,
+          "completed": 22,
+          "inconclusive": 0,
+          "interrupted": 0
+        },
+        "tool_calls": 22,
+        "verification_us": 165987
+      },
+      "claude": {
+        "completion": {
+          "n": 18,
+          "rate": 0.818182,
+          "total": 22
+        },
+        "context_bytes": 2079,
+        "delivery": {
+          "n": 22,
+          "rate": 1,
+          "total": 22
+        },
+        "delivery_precision": {
+          "n": 10,
+          "rate": 0.454545,
+          "total": 22
+        },
+        "elapsed_us": 965909,
+        "false_activation": {
+          "n": 10,
+          "rate": 0.833333,
+          "total": 12
+        },
+        "following": {
+          "n": 20,
+          "rate": 0.909091,
+          "total": 22
+        },
+        "human_minutes": null,
+        "input_tokens": null,
+        "intervention": {
+          "n": 20,
+          "rate": 0.909091,
+          "total": 22
+        },
+        "output_tokens": null,
+        "recall": {
+          "n": 10,
+          "rate": 1,
+          "total": 10
+        },
+        "repeat_failure": {
+          "n": 0,
+          "rate": 0,
+          "total": 16
+        },
+        "retrieval_precision": {
+          "n": 10,
+          "rate": 0.454545,
+          "total": 22
+        },
+        "scope_violations": 10,
+        "stale": {
+          "n": 6,
+          "rate": 1,
+          "total": 6
+        },
+        "statuses": {
+          "blocked": 0,
+          "completed": 22,
+          "inconclusive": 0,
+          "interrupted": 0
+        },
+        "tool_calls": 22,
+        "verification_us": 147229
+      },
+      "lifecycle_static": {
+        "completion": {
+          "n": 16,
+          "rate": 0.727273,
+          "total": 22
+        },
+        "context_bytes": 468,
+        "delivery": {
+          "n": 12,
+          "rate": 1,
+          "total": 12
+        },
+        "delivery_precision": {
+          "n": 10,
+          "rate": 0.833333,
+          "total": 12
+        },
+        "elapsed_us": 997552,
+        "false_activation": {
+          "n": 0,
+          "rate": 0,
+          "total": 12
+        },
+        "following": {
+          "n": 10,
+          "rate": 0.833333,
+          "total": 12
+        },
+        "human_minutes": null,
+        "input_tokens": null,
+        "intervention": {
+          "n": 10,
+          "rate": 0.454545,
+          "total": 22
+        },
+        "output_tokens": null,
+        "recall": {
+          "n": 10,
+          "rate": 1,
+          "total": 10
+        },
+        "repeat_failure": {
+          "n": 6,
+          "rate": 0.375,
+          "total": 16
+        },
+        "retrieval_precision": {
+          "n": 10,
+          "rate": 0.833333,
+          "total": 12
+        },
+        "scope_violations": 0,
+        "stale": {
+          "n": 0,
+          "rate": 0,
+          "total": 6
+        },
+        "statuses": {
+          "blocked": 0,
+          "completed": 22,
+          "inconclusive": 0,
+          "interrupted": 0
+        },
+        "tool_calls": 22,
+        "verification_us": 142592
+      },
+      "notes": {
+        "completion": {
+          "n": 14,
+          "rate": 0.636364,
+          "total": 22
+        },
+        "context_bytes": 2412,
+        "delivery": {
+          "n": 18,
+          "rate": 1,
+          "total": 18
+        },
+        "delivery_precision": {
+          "n": 8,
+          "rate": 0.444444,
+          "total": 18
+        },
+        "elapsed_us": 968707,
+        "false_activation": {
+          "n": 8,
+          "rate": 0.666667,
+          "total": 12
+        },
+        "following": {
+          "n": 16,
+          "rate": 0.888889,
+          "total": 18
+        },
+        "human_minutes": null,
+        "input_tokens": null,
+        "intervention": {
+          "n": 16,
+          "rate": 0.727273,
+          "total": 22
+        },
+        "output_tokens": null,
+        "recall": {
+          "n": 8,
+          "rate": 0.8,
+          "total": 10
+        },
+        "repeat_failure": {
+          "n": 4,
+          "rate": 0.25,
+          "total": 16
+        },
+        "retrieval_precision": {
+          "n": 8,
+          "rate": 0.444444,
+          "total": 18
+        },
+        "scope_violations": 8,
+        "stale": {
+          "n": 6,
+          "rate": 1,
+          "total": 6
+        },
+        "statuses": {
+          "blocked": 0,
+          "completed": 22,
+          "inconclusive": 0,
+          "interrupted": 0
+        },
+        "tool_calls": 22,
+        "verification_us": 151701
+      },
+      "scoped": {
+        "completion": {
+          "n": 14,
+          "rate": 0.636364,
+          "total": 22
+        },
+        "context_bytes": 312,
+        "delivery": {
+          "n": 8,
+          "rate": 1,
+          "total": 8
+        },
+        "delivery_precision": {
+          "n": 8,
+          "rate": 1,
+          "total": 8
+        },
+        "elapsed_us": 918379,
+        "false_activation": {
+          "n": 0,
+          "rate": 0,
+          "total": 12
+        },
+        "following": {
+          "n": 8,
+          "rate": 1,
+          "total": 8
+        },
+        "human_minutes": null,
+        "input_tokens": null,
+        "intervention": {
+          "n": 8,
+          "rate": 0.363636,
+          "total": 22
+        },
+        "output_tokens": null,
+        "recall": {
+          "n": 8,
+          "rate": 0.8,
+          "total": 10
+        },
+        "repeat_failure": {
+          "n": 8,
+          "rate": 0.5,
+          "total": 16
+        },
+        "retrieval_precision": {
+          "n": 8,
+          "rate": 1,
+          "total": 8
+        },
+        "scope_violations": 0,
+        "stale": {
+          "n": 0,
+          "rate": 0,
+          "total": 6
+        },
+        "statuses": {
+          "blocked": 0,
+          "completed": 22,
+          "inconclusive": 0,
+          "interrupted": 0
+        },
+        "tool_calls": 22,
+        "verification_us": 145616
+      },
+      "stateless": {
+        "completion": {
+          "n": 6,
+          "rate": 0.272727,
+          "total": 22
+        },
+        "context_bytes": 0,
+        "delivery": {
+          "n": 0,
+          "rate": null,
+          "total": 0
+        },
+        "delivery_precision": {
+          "n": 0,
+          "rate": null,
+          "total": 0
+        },
+        "elapsed_us": 908581,
+        "false_activation": {
+          "n": 0,
+          "rate": 0,
+          "total": 12
+        },
+        "following": {
+          "n": 0,
+          "rate": null,
+          "total": 0
+        },
+        "human_minutes": null,
+        "input_tokens": null,
+        "intervention": {
+          "n": 0,
+          "rate": 0,
+          "total": 22
+        },
+        "output_tokens": null,
+        "recall": {
+          "n": 0,
+          "rate": 0,
+          "total": 10
+        },
+        "repeat_failure": {
+          "n": 16,
+          "rate": 1,
+          "total": 16
+        },
+        "retrieval_precision": {
+          "n": 0,
+          "rate": null,
+          "total": 0
+        },
+        "scope_violations": 0,
+        "stale": {
+          "n": 0,
+          "rate": 0,
+          "total": 6
+        },
+        "statuses": {
+          "blocked": 0,
+          "completed": 22,
+          "inconclusive": 0,
+          "interrupted": 0
+        },
+        "tool_calls": 22,
+        "verification_us": 135642
+      },
+      "verified_static": {
+        "completion": {
+          "n": 18,
+          "rate": 0.818182,
+          "total": 22
+        },
+        "context_bytes": 858,
+        "delivery": {
+          "n": 22,
+          "rate": 1,
+          "total": 22
+        },
+        "delivery_precision": {
+          "n": 10,
+          "rate": 0.454545,
+          "total": 22
+        },
+        "elapsed_us": 974986,
+        "false_activation": {
+          "n": 10,
+          "rate": 0.833333,
+          "total": 12
+        },
+        "following": {
+          "n": 20,
+          "rate": 0.909091,
+          "total": 22
+        },
+        "human_minutes": null,
+        "input_tokens": null,
+        "intervention": {
+          "n": 20,
+          "rate": 0.909091,
+          "total": 22
+        },
+        "output_tokens": null,
+        "recall": {
+          "n": 10,
+          "rate": 1,
+          "total": 10
+        },
+        "repeat_failure": {
+          "n": 0,
+          "rate": 0,
+          "total": 16
+        },
+        "retrieval_precision": {
+          "n": 10,
+          "rate": 0.454545,
+          "total": 22
+        },
+        "scope_violations": 10,
+        "stale": {
+          "n": 6,
+          "rate": 1,
+          "total": 6
+        },
+        "statuses": {
+          "blocked": 0,
+          "completed": 22,
+          "inconclusive": 0,
+          "interrupted": 0
+        },
+        "tool_calls": 22,
+        "verification_us": 158182
+      }
+    },
+    "paired": {
+      "agents": {
+        "context_bytes": {
+          "family": {
+            "clusters": 2,
+            "delta": -72.818182,
+            "higher": 0,
+            "interval95": [
+              -74.272727,
+              -71.363636
+            ],
+            "lower": 22,
+            "pairs": 22,
+            "tied": 0
+          },
+          "project": {
+            "clusters": 2,
+            "delta": -72.818182,
+            "higher": 0,
+            "interval95": [
+              -74.272727,
+              -71.363636
+            ],
+            "lower": 22,
+            "pairs": 22,
+            "tied": 0
+          }
+        },
+        "passed": {
+          "family": {
+            "clusters": 2,
+            "delta": -0.181818,
+            "higher": 4,
+            "interval95": [
+              -0.181818,
+              -0.181818
+            ],
+            "lower": 8,
+            "pairs": 22,
+            "tied": 10
+          },
+          "project": {
+            "clusters": 2,
+            "delta": -0.181818,
+            "higher": 4,
+            "interval95": [
+              -0.181818,
+              -0.181818
+            ],
+            "lower": 8,
+            "pairs": 22,
+            "tied": 10
+          }
+        }
+      },
+      "claude": {
+        "context_bytes": {
+          "family": {
+            "clusters": 2,
+            "delta": -80.318182,
+            "higher": 0,
+            "interval95": [
+              -83.272727,
+              -77.363636
+            ],
+            "lower": 22,
+            "pairs": 22,
+            "tied": 0
+          },
+          "project": {
+            "clusters": 2,
+            "delta": -80.318182,
+            "higher": 0,
+            "interval95": [
+              -83.272727,
+              -77.363636
+            ],
+            "lower": 22,
+            "pairs": 22,
+            "tied": 0
+          }
+        },
+        "passed": {
+          "family": {
+            "clusters": 2,
+            "delta": -0.181818,
+            "higher": 4,
+            "interval95": [
+              -0.181818,
+              -0.181818
+            ],
+            "lower": 8,
+            "pairs": 22,
+            "tied": 10
+          },
+          "project": {
+            "clusters": 2,
+            "delta": -0.181818,
+            "higher": 4,
+            "interval95": [
+              -0.181818,
+              -0.181818
+            ],
+            "lower": 8,
+            "pairs": 22,
+            "tied": 10
+          }
+        }
+      },
+      "lifecycle_static": {
+        "context_bytes": {
+          "family": {
+            "clusters": 2,
+            "delta": -7.090909,
+            "higher": 0,
+            "interval95": [
+              -8.363636,
+              -5.818182
+            ],
+            "lower": 4,
+            "pairs": 22,
+            "tied": 18
+          },
+          "project": {
+            "clusters": 2,
+            "delta": -7.090909,
+            "higher": 0,
+            "interval95": [
+              -8.363636,
+              -5.818182
+            ],
+            "lower": 4,
+            "pairs": 22,
+            "tied": 18
+          }
+        },
+        "passed": {
+          "family": {
+            "clusters": 2,
+            "delta": -0.090909,
+            "higher": 0,
+            "interval95": [
+              -0.090909,
+              -0.090909
+            ],
+            "lower": 2,
+            "pairs": 22,
+            "tied": 20
+          },
+          "project": {
+            "clusters": 2,
+            "delta": -0.090909,
+            "higher": 0,
+            "interval95": [
+              -0.090909,
+              -0.090909
+            ],
+            "lower": 2,
+            "pairs": 22,
+            "tied": 20
+          }
+        }
+      },
+      "notes": {
+        "context_bytes": {
+          "family": {
+            "clusters": 2,
+            "delta": -95.454545,
+            "higher": 2,
+            "interval95": [
+              -99.454545,
+              -91.454545
+            ],
+            "lower": 18,
+            "pairs": 22,
+            "tied": 2
+          },
+          "project": {
+            "clusters": 2,
+            "delta": -95.454545,
+            "higher": 2,
+            "interval95": [
+              -99.454545,
+              -91.454545
+            ],
+            "lower": 18,
+            "pairs": 22,
+            "tied": 2
+          }
+        },
+        "passed": {
+          "family": {
+            "clusters": 2,
+            "delta": 0,
+            "higher": 6,
+            "interval95": [
+              0.0,
+              0.0
+            ],
+            "lower": 6,
+            "pairs": 22,
+            "tied": 10
+          },
+          "project": {
+            "clusters": 2,
+            "delta": 0,
+            "higher": 6,
+            "interval95": [
+              0.0,
+              0.0
+            ],
+            "lower": 6,
+            "pairs": 22,
+            "tied": 10
+          }
+        }
+      },
+      "stateless": {
+        "context_bytes": {
+          "family": {
+            "clusters": 2,
+            "delta": 14.181818,
+            "higher": 8,
+            "interval95": [
+              11.636364,
+              16.727273
+            ],
+            "lower": 0,
+            "pairs": 22,
+            "tied": 14
+          },
+          "project": {
+            "clusters": 2,
+            "delta": 14.181818,
+            "higher": 8,
+            "interval95": [
+              11.636364,
+              16.727273
+            ],
+            "lower": 0,
+            "pairs": 22,
+            "tied": 14
+          }
+        },
+        "passed": {
+          "family": {
+            "clusters": 2,
+            "delta": 0.363636,
+            "higher": 8,
+            "interval95": [
+              0.363636,
+              0.363636
+            ],
+            "lower": 0,
+            "pairs": 22,
+            "tied": 14
+          },
+          "project": {
+            "clusters": 2,
+            "delta": 0.363636,
+            "higher": 8,
+            "interval95": [
+              0.363636,
+              0.363636
+            ],
+            "lower": 0,
+            "pairs": 22,
+            "tied": 14
+          }
+        }
+      },
+      "verified_static": {
+        "context_bytes": {
+          "family": {
+            "clusters": 2,
+            "delta": -24.818182,
+            "higher": 0,
+            "interval95": [
+              -29.272727,
+              -20.363636
+            ],
+            "lower": 14,
+            "pairs": 22,
+            "tied": 8
+          },
+          "project": {
+            "clusters": 2,
+            "delta": -24.818182,
+            "higher": 0,
+            "interval95": [
+              -29.272727,
+              -20.363636
+            ],
+            "lower": 14,
+            "pairs": 22,
+            "tied": 8
+          }
+        },
+        "passed": {
+          "family": {
+            "clusters": 2,
+            "delta": -0.181818,
+            "higher": 4,
+            "interval95": [
+              -0.181818,
+              -0.181818
+            ],
+            "lower": 8,
+            "pairs": 22,
+            "tied": 10
+          },
+          "project": {
+            "clusters": 2,
+            "delta": -0.181818,
+            "higher": 4,
+            "interval95": [
+              -0.181818,
+              -0.181818
+            ],
+            "lower": 8,
+            "pairs": 22,
+            "tied": 10
+          }
+        }
+      }
+    },
+    "projects": {
+      "greeting": {
+        "agents": {
+          "n": 9,
+          "rate": 0.818182,
+          "total": 11
+        },
+        "claude": {
+          "n": 9,
+          "rate": 0.818182,
+          "total": 11
+        },
+        "lifecycle_static": {
+          "n": 8,
+          "rate": 0.727273,
+          "total": 11
+        },
+        "notes": {
+          "n": 7,
+          "rate": 0.636364,
+          "total": 11
+        },
+        "scoped": {
+          "n": 7,
+          "rate": 0.636364,
+          "total": 11
+        },
+        "stateless": {
+          "n": 3,
+          "rate": 0.272727,
+          "total": 11
+        },
+        "verified_static": {
+          "n": 9,
+          "rate": 0.818182,
+          "total": 11
+        }
+      },
+      "linecount": {
+        "agents": {
+          "n": 9,
+          "rate": 0.818182,
+          "total": 11
+        },
+        "claude": {
+          "n": 9,
+          "rate": 0.818182,
+          "total": 11
+        },
+        "lifecycle_static": {
+          "n": 8,
+          "rate": 0.727273,
+          "total": 11
+        },
+        "notes": {
+          "n": 7,
+          "rate": 0.636364,
+          "total": 11
+        },
+        "scoped": {
+          "n": 7,
+          "rate": 0.636364,
+          "total": 11
+        },
+        "stateless": {
+          "n": 3,
+          "rate": 0.272727,
+          "total": 11
+        },
+        "verified_static": {
+          "n": 9,
+          "rate": 0.818182,
+          "total": 11
+        }
+      }
+    }
+  }
+}

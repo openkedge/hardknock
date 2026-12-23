@@ -92,3 +92,6 @@ does not qualify a live host, confer execution authority, or publish a release.
   six retention strategies in 12 controlled sequences. Revalidation and
   context invalidation each completed 11 tasks. These observations are
   isolated from ordinary learning and confer no execution authority.
+- **M17.** The [frozen comparison](independent-evaluation.md) recorded
+  38/66 scoped completions and 43/66 with lifecycle-aware static guidance.
+  Independent authorship and live model qualification remain open.
