@@ -121,7 +121,7 @@ The [documentation index](docs/README.md) groups the full guides, design details
 
 The source preview is for trusted local projects. Claude Code, Codex,
 Hermes and OpenClaw have fixture coverage. Live acceptance and public
-binary qualification are pending. See [integration setup](docs/integrations.md),
+binary qualification are pending. See [preview readiness](docs/release-readiness.md), [integration setup](docs/integrations.md),
 [compatibility and MCP](docs/compatibility-matrix.md), [operations](docs/operations.md)
 and [release verification](docs/release-verification.md).
 

@@ -4,6 +4,7 @@ Start with the [root README](../README.md) for a runnable example and current st
 
 ## Start and understand
 
+- [Preview readiness](release-readiness.md) records the tested revision, local gates and remaining publication blockers.
 - [Offline developer showcase](showcase.md) runs seven scripted examples and checks a disposable installation.
 - [Binary verification](release-verification.md) preserves the operator bootstrap procedure.
 - [M17 qualification report](independent-evaluation.md) compares scoped retrieval with maintained guidance and records live-agent gaps.
