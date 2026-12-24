@@ -549,6 +549,8 @@ def cli(argv):
     if command == "bridge" and command_args[0] == "sessions":
         values = []
         for session in sessions(home).values():
+            if session["ended"]:
+                continue
             values.append(
                 {
                     key: session[key]
@@ -562,6 +564,11 @@ def cli(argv):
         if session is None:
             print("unknown fake session", file=sys.stderr)
             return 2
+        if session["ended"] and os.environ.get("FAKE_WRONG_ENDED_ID") == "1":
+            session["id"] = "other-session"
+        if (os.environ.get("FAKE_RESTART_LOST_END") == "1"
+                and int((home / "fake-start-count").read_text()) > 1):
+            session["ended"] = False
         print(
             json.dumps(
                 {
@@ -880,6 +887,8 @@ class BridgeSoakTest(unittest.TestCase):
         )
         inventory = result["leak_inventory"]
         checks = inventory["checks"]
+        runtime = checks["database_runtime_records"]
+        self.assertEqual(runtime["bridge_sessions"]["after_restart_count"], 0)
         self.assertEqual(checks["daemon_descendants"]["status"], "checked")
         self.assertGreaterEqual(checks["daemon_descendants"]["tracked"], 2)
         self.assertEqual(
@@ -1015,6 +1024,13 @@ class BridgeSoakTest(unittest.TestCase):
         )
         self.assertEqual(completed.returncode, 1)
         self.assertIn("left an active session", completed.stderr)
+
+    def test_inspection_requires_same_ended_session_across_restart(self) -> None:
+        for fault in ("FAKE_WRONG_ENDED_ID", "FAKE_RESTART_LOST_END"):
+            with self.subTest(fault=fault):
+                completed = self.run_harness(environment={fault: "1"})
+                self.assertEqual(completed.returncode, 1)
+                self.assertIn("was not recorded as ended", completed.stderr)
 
     def test_stale_bridge_run_fails(self) -> None:
         completed = self.run_harness(

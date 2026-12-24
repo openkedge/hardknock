@@ -1026,6 +1026,21 @@ class BridgeSoak:
     def _inspect_session(self, session_id: str) -> Dict[str, object]:
         return self._json_command(("bridge", "inspect", session_id))
 
+    def _inspect_ended_session(self, session_id: str) -> Dict[str, object]:
+        # Sessions enumerates the runtime cache. A committed session end
+        # evicts its entry. Inspect reads the persisted snapshot by ID.
+        inspected = self._inspect_session(session_id)
+        session = inspected.get("session")
+        if (
+            not isinstance(session, dict)
+            or session.get("id") != session_id
+            or session.get("ended") is not True
+        ):
+            raise BridgeSoakError(
+                "Bridge workload session was not recorded as ended"
+            )
+        return inspected
+
     def _wait_for_run(
         self,
         daemon_pid: int,
@@ -1229,12 +1244,11 @@ class BridgeSoak:
                 "Bridge workload left an active session after session_ended"
             )
         sessions = self._session_probe()
-        if sessions.available:
-            session = sessions.records.get(session_id)
-            if session is None or session.get("ended") is not True:
-                raise BridgeSoakError(
-                    "Bridge workload session was not recorded as ended"
-                )
+        if not sessions.available or any(
+            s.get("ended") is not True for s in sessions.records.values()
+        ):
+            raise BridgeSoakError("could not verify idle Bridge after session_ended")
+        self._inspect_ended_session(session_id)
         return WorkloadResult(
             status="checked",
             session_id=session_id,
@@ -1258,12 +1272,9 @@ class BridgeSoak:
                 "could not verify persisted Bridge session after restart: "
                 + (sessions.reason or "session query unavailable")
             )
-        session = sessions.records.get(workload.session_id)
-        if session is None or session.get("ended") is not True:
-            raise BridgeSoakError(
-                "ended workload session was not persisted across Bridge restart"
-            )
-        inspected = self._inspect_session(workload.session_id)
+        if any(s.get("ended") is not True for s in sessions.records.values()):
+            raise BridgeSoakError("Bridge restart loaded an active session")
+        inspected = self._inspect_ended_session(workload.session_id)
         runs = inspected.get("runs")
         run = runs.get(workload.run_id) if isinstance(runs, dict) else None
         if not isinstance(run, dict) or run.get("status") != "completed":
